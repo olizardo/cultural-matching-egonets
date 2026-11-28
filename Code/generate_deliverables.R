@@ -16,6 +16,11 @@ suppressPackageStartupMessages({
 
 message("[1/5] Ingesting and preparing analytical data...")
 
+# Prefer a local data/raw/ populated by Code/00_download_data.R; fall back to a
+# local NetSense checkout if present.
+raw_dir <- if (dir.exists(here("data", "raw"))) here("data", "raw") else
+  "/home/omarlizardo/projects/NETWORKS/NetSense"
+
 ego_race <- readRDS(here("data", "processed", "ego_race.rds")) %>% 
   mutate(sender = as.character(sender))
 
@@ -60,7 +65,7 @@ dir.create(here("Plots"), showWarnings = FALSE, recursive = TRUE)
 # retention figures cited in the manuscript (N unique egos, mean/median waves
 # completed, and the shares completing >= 4 and >= 6 of the 8 survey waves).
 # ------------------------------------------------------------------------------
-nets_rds_path <- "/home/omarlizardo/projects/NETWORKS/NetSense/Data/network_surveys_longitudinal_clean.rds"
+nets_rds_path <- file.path(raw_dir, "Data", "network_surveys_longitudinal_clean.rds")
 if (file.exists(nets_rds_path)) {
   nets_raw <- readRDS(nets_rds_path)
   waves_per_ego <- nets_raw %>%
@@ -185,7 +190,7 @@ writeLines(desc_cat_lines, here("Tabs", "desc_cat.tex"))
 # ------------------------------------------------------------------------------
 message("      Generating taste stability table (Tabs/taste_stability.tex)...")
 
-demo_rds_path <- "/home/omarlizardo/projects/NETWORKS/NetSense/Surveys/demographics_longitudinal_clean.rds"
+demo_rds_path <- file.path(raw_dir, "Surveys", "demographics_longitudinal_clean.rds")
 if (file.exists(demo_rds_path)) {
   demo_rds <- readRDS(demo_rds_path)
   
@@ -1466,7 +1471,7 @@ message("All manuscript deliverables (Tabs/ and Plots/) generated successfully!"
 # ==============================================================================
 message("[6/7] Tie-sequence combinatorics over all 8 waves...")
 
-nets_full <- readRDS("/home/omarlizardo/projects/NETWORKS/NetSense/Data/network_surveys_longitudinal_clean.rds")
+nets_full <- readRDS(file.path(raw_dir, "Data", "network_surveys_longitudinal_clean.rds"))
 dyad_hist <- nets_full %>%
   filter(!is.na(receiver)) %>%
   mutate(

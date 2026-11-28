@@ -20,6 +20,10 @@
 *_files/
 *.html
 
+# Data are not stored in the repo; download from the public NetSense site
+# (https://olizardo.github.io/NetSense-Codebook/) via Code/00_download_data.R
+data/
+
 # Manuscript, reviews, and project administration
 # (maintained locally and on Overleaf, not part of the replication repo)
 AGENTS.md

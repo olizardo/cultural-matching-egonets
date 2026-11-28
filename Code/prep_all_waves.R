@@ -2,12 +2,15 @@ library(tidyverse)
 library(here)
 
 # 1. Load Raw Data
-netsense_dir <- "/home/omarlizardo/projects/NETWORKS/NetSense"
-egos <- read_csv(file.path(netsense_dir, "Surveys", "demographics_longitudinal_clean.csv"), show_col_types=FALSE) %>%
+# Prefer a local data/raw/ populated by Code/00_download_data.R; fall back to a
+# local NetSense checkout if present.
+raw_dir <- if (dir.exists(here::here("data", "raw"))) here::here("data", "raw") else
+  "/home/omarlizardo/projects/NETWORKS/NetSense"
+egos <- read_csv(file.path(raw_dir, "Surveys", "demographics_longitudinal_clean.csv"), show_col_types=FALSE) %>%
   distinct(sender, .keep_all = TRUE)
-nets <- read_csv(file.path(netsense_dir, "Data", "network_surveys_longitudinal_clean.csv"), show_col_types=FALSE)
-aat <- readRDS(file.path(netsense_dir, "Data", "alter_alter_ties_longitudinal.rds"))
-enm <- readRDS(file.path(netsense_dir, "Data", "ego_network_metrics_longitudinal.rds"))
+nets <- read_csv(file.path(raw_dir, "Data", "network_surveys_longitudinal_clean.csv"), show_col_types=FALSE)
+aat <- readRDS(file.path(raw_dir, "Data", "alter_alter_ties_longitudinal.rds"))
+enm <- readRDS(file.path(raw_dir, "Data", "ego_network_metrics_longitudinal.rds"))
 
 # 2. Extract Alter Ties
 df_alters <- nets %>% 

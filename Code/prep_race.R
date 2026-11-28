@@ -1,8 +1,13 @@
 library(dplyr)
 library(readr)
+library(here)
 
-dem_csv <- read_csv("/home/omarlizardo/ACADEMIC AND COURSE MATERIALS/NetSense/Surveys/demographics_longitudinal_clean.csv", show_col_types=FALSE)
-net_csv <- read_csv("/home/omarlizardo/ACADEMIC AND COURSE MATERIALS/NetSense/Data/network_surveys_longitudinal_clean.csv", show_col_types=FALSE)
+dir.create(here("data", "processed"), showWarnings = FALSE, recursive = TRUE)
+
+raw_dir <- if (dir.exists(here::here("data", "raw"))) here::here("data", "raw") else
+  "/home/omarlizardo/projects/NETWORKS/NetSense"
+dem_csv <- read_csv(file.path(raw_dir, "Surveys", "demographics_longitudinal_clean.csv"), show_col_types=FALSE)
+net_csv <- read_csv(file.path(raw_dir, "Data", "network_surveys_longitudinal_clean.csv"), show_col_types=FALSE)
 
 ego_race_lookup <- dem_csv %>%
   select(sender, ethnicity_1) %>%

@@ -1,6 +1,8 @@
 # Cultural Matching and the Persistence of Social Ties
 
-This repository contains the replication materials—data and code—for the paper **"Cultural Matching and the Persistence of Social Ties"** by Omar Lizardo. The manuscript, response memos, and peer-review materials are maintained separately (on Overleaf and locally) and are not part of this repository.
+This repository contains the replication materials—code and a download/build pipeline—for the paper **"Cultural Matching and the Persistence of Social Ties"** by Omar Lizardo. The manuscript, response memos, and peer-review materials are maintained separately (on Overleaf and locally) and are not part of this repository.
+
+The cleaned, de-identified NetSense data are **not** stored here. They are downloaded on demand from the public NetSense Codebook site (https://olizardo.github.io/NetSense-Codebook/) by `Code/00_download_data.R`, so the repository stays data-free while the full analysis remains reproducible.
 
 The project examines how cultural matching (shared tastes in music, movies, books, sports, games, outdoor activities) predicts the persistence of social ties over time using longitudinal egocentric network data from the NetSense study. It introduces a discrete-time survival analysis framework to evaluate the main effects of cultural matching and cultural network opacity, alongside interactions with subjective tie closeness.
 
@@ -10,10 +12,11 @@ The project examines how cultural matching (shared tastes in music, movies, book
 
 ```text
 ├── Code/
-│   ├── generate_deliverables.R     # Standalone R script producing all tables and plots (primary entry point)
+│   ├── 00_download_data.R          # Downloads raw NetSense data from the public site into data/raw/
+│   ├── prep_race.R                 # Ego and alter race harmonizer
 │   ├── prep_all_waves.R            # Data preparation and structural embeddedness pipeline
-│   └── prep_race.R                 # Ego and alter race harmonizer
-├── data/                           # Processed R datasets ready for modeling
+│   └── generate_deliverables.R     # Standalone R script producing all tables and plots (primary entry point)
+├── data/                           # Created locally (data/raw download + data/processed build); not tracked
 ├── Plots/                          # Figures written by generate_deliverables.R
 ├── Tabs/                           # Regression and descriptive tables written by generate_deliverables.R
 ├── renv.lock                       # renv lockfile pinning exact package versions
@@ -39,11 +42,18 @@ The primary dependencies include `tidyverse`, `lme4`, `survival`, `marginaleffec
 1. **Clone the Repository**: Clone this repository to your local machine or download it as a ZIP file.
 2. **Open the Project**: Open the working directory in your editor (e.g., Positron or RStudio) so paths resolve relative to the project root via the `here` package.
 3. **Install Dependencies**: Run `renv::restore()`.
-4. **Run the Pipeline**:
+4. **Download the Data**:
    ```bash
+   Rscript Code/00_download_data.R
+   ```
+   This pulls the cleaned NetSense datasets from https://olizardo.github.io/NetSense-Codebook/ into `data/raw/`.
+5. **Run the Pipeline** (in order):
+   ```bash
+   Rscript Code/prep_race.R          # build data/processed/ego_race.rds and alter_race.rds
+   Rscript Code/prep_all_waves.R     # build data/processed/adjacent_waves.rds
    Rscript Code/generate_deliverables.R
    ```
-   The pipeline fits mixed-effects discrete-time survival models and writes tables and figures directly to the `Tabs/` and `Plots/` directories.
+   The final script fits mixed-effects discrete-time survival models and writes tables and figures directly to the `Tabs/` and `Plots/` directories.
 
 ---
 
