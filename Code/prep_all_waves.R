@@ -161,13 +161,13 @@ df_final <- df_all_waves %>%
   left_join(ego_long, by = c("egoid", "wave")) %>%
   left_join(alter_metrics_by_receiver, by = c("egoid" = "sender", "wave" = "wave", "alterid" = "receiver")) %>%
   mutate(
-    # Matches
-    match_music = as.numeric(egomusic_ == altermusic_ & !is.na(egomusic_) & !is.na(altermusic_) & egomusic_ < 5 & altermusic_ < 5),
-    match_movies = as.numeric(egomovies_ == altermovies_ & !is.na(egomovies_) & !is.na(altermovies_) & egomovies_ < 5 & altermovies_ < 5),
-    match_books = as.numeric(egobooks_ == alterbooks_ & !is.na(egobooks_) & !is.na(alterbooks_) & egobooks_ < 5 & alterbooks_ < 5),
-    match_sports = as.numeric(egosports_ == altersports_ & !is.na(egosports_) & !is.na(altersports_) & egosports_ < 5 & altersports_ < 5),
-    match_games = as.numeric(egogames_ == altergames_ & !is.na(egogames_) & !is.na(altergames_) & egogames_ < 5 & altergames_ < 5),
-    match_outdoor = as.numeric(egooutdoor_ == alteroutdoor_ & !is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ < 5 & alteroutdoor_ < 5),
+    # Matches (definite positions only: 1-3; "Not sure"=4 and "Don't know"=5 excluded)
+    match_music = as.numeric(egomusic_ == altermusic_ & !is.na(egomusic_) & !is.na(altermusic_) & egomusic_ <= 3 & altermusic_ <= 3),
+    match_movies = as.numeric(egomovies_ == altermovies_ & !is.na(egomovies_) & !is.na(altermovies_) & egomovies_ <= 3 & altermovies_ <= 3),
+    match_books = as.numeric(egobooks_ == alterbooks_ & !is.na(egobooks_) & !is.na(alterbooks_) & egobooks_ <= 3 & alterbooks_ <= 3),
+    match_sports = as.numeric(egosports_ == altersports_ & !is.na(egosports_) & !is.na(altersports_) & egosports_ <= 3 & altersports_ <= 3),
+    match_games = as.numeric(egogames_ == altergames_ & !is.na(egogames_) & !is.na(altergames_) & egogames_ <= 3 & altergames_ <= 3),
+    match_outdoor = as.numeric(egooutdoor_ == alteroutdoor_ & !is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ <= 3 & alteroutdoor_ <= 3),
     
     num_match_closed = rowSums(across(starts_with("match_")), na.rm = TRUE),
     

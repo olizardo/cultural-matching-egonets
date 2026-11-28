@@ -1,38 +1,43 @@
-\begin{talltblr}[
+\begin{table}[htbp]
+\centering
+\begin{talltblr}[         %% tabularray outer open
 caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \ref{fig-closeness-interactions}\label{tbl-interaction-closeness}},
-note{ }={Note: Mixed-effects logistic regressions of tie persistence on each cultural measure interacted with subjective closeness, with the full control set (structural embeddedness, residential proximity, friendship, race homophily, daily contact, gender composition, tie duration and its square, and wave transition fixed effects) and a random intercept for ego. Reference categories are not-close ties and zero matches (or zero unknown domains). Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are $\hat{\beta}$ with 95\% CI in brackets ($^{*}p<0.05$). $N = 5{,}570$ dyad-periods.},
-]{
-colspec={Q[l]Q[c]Q[c]Q[c]Q[c]Q[c]Q[c]},
-hline{2}={1-7}{solid},
-}
- & \SetCell[c=2]{c}{Closed-Form Matching} & \SetCell[c=2]{c}{Open-Ended Activity Matching} & \SetCell[c=2]{c}{Opacity} \\
-Predictor & $\hat{\beta}$ & 95\% CI & $\hat{\beta}$ & 95\% CI & $\hat{\beta}$ & 95\% CI \\
-(Intercept) & -0.061 & [-0.843, 0.721] & -0.154 & [-0.983, 0.674] & 0.197 & [-0.572, 0.965] \\
-Closed-form~matching & 0.067 & [-0.123, 0.256] & -- & -- & -- & -- \\
-close\_factorSomewhat~Close & 0.337 & [-0.073, 0.746] & 0.320 & [-0.189, 0.828] & 0.319 & [-0.001, 0.639] \\
-Close & 0.730$^{*}$ & [0.301, 1.158] & 0.993$^{*}$ & [0.463, 1.522] & 0.818$^{*}$ & [0.481, 1.154] \\
-common\_alters\_std & 0.125$^{*}$ & [0.037, 0.213] & 0.124$^{*}$ & [0.036, 0.212] & 0.122$^{*}$ & [0.034, 0.210] \\
-same\_dorm & -0.220 & [-0.707, 0.267] & -0.216 & [-0.701, 0.270] & -0.219 & [-0.707, 0.268] \\
-is\_friend & -0.380 & [-0.873, 0.113] & -0.366 & [-0.857, 0.124] & -0.351 & [-0.846, 0.144] \\
-race\_homophilyHomophilous & -0.062 & [-0.315, 0.190] & -0.069 & [-0.322, 0.184] & -0.073 & [-0.326, 0.180] \\
-race\_homophilyUnknown & -1.489$^{*}$ & [-1.739, -1.239] & -1.494$^{*}$ & [-1.745, -1.244] & -1.501$^{*}$ & [-1.751, -1.250] \\
-freq\_daily & 0.099 & [-0.158, 0.356] & 0.094 & [-0.163, 0.351] & 0.081 & [-0.178, 0.340] \\
-female\_factorWomen & 0.093 & [-0.195, 0.381] & 0.073 & [-0.216, 0.362] & 0.096 & [-0.194, 0.386] \\
-alterfemale\_factorWomen & 0.101 & [-0.109, 0.310] & 0.080 & [-0.132, 0.292] & 0.109 & [-0.101, 0.319] \\
-duration\_c & -0.283 & [-0.738, 0.172] & -0.242 & [-0.694, 0.211] & -0.285 & [-0.741, 0.171] \\
-duration\_sq\_c & 0.264 & [-0.222, 0.749] & 0.234 & [-0.250, 0.718] & 0.258 & [-0.228, 0.744] \\
-periodWave~2~to~3 & -1.386$^{*}$ & [-1.816, -0.955] & -1.363$^{*}$ & [-1.792, -0.935] & -1.401$^{*}$ & [-1.832, -0.970] \\
-periodWave~3~to~4 & -1.159$^{*}$ & [-1.651, -0.668] & -1.369$^{*}$ & [-1.837, -0.901] & -1.460$^{*}$ & [-1.934, -0.986] \\
-periodWave~4~to~5 & 0.549$^{*}$ & [0.065, 1.034] & 0.498$^{*}$ & [0.016, 0.980] & 0.454 & [-0.031, 0.938] \\
-periodWave~5~to~6 & 0.189 & [-0.266, 0.643] & 0.148 & [-0.305, 0.600] & 0.098 & [-0.356, 0.553] \\
-periodWave~6~to~7 & -0.519$^{*}$ & [-0.979, -0.059] & -0.551$^{*}$ & [-1.010, -0.093] & -0.596$^{*}$ & [-1.057, -0.136] \\
-num\_match\_closed$times$close\_factorSomewhat~Close & 0.006 & [-0.193, 0.206] & -- & -- & -- & -- \\
-num\_match\_closed$times$close\_factorClose & 0.049 & [-0.151, 0.249] & -- & -- & -- & -- \\
-female\_factorWomen$times$alterfemale\_factorWomen & -0.202 & [-0.531, 0.127] & -0.169 & [-0.499, 0.162] & -0.207 & [-0.536, 0.122] \\
-Open-ended~activity~matching & -- & -- & 0.127 & [-0.069, 0.323] & -- & -- \\
-open\_match\_count$times$close\_factorSomewhat~Close & -- & -- & -0.009 & [-0.218, 0.200] & -- & -- \\
-open\_match\_count$times$close\_factorClose & -- & -- & -0.087 & [-0.297, 0.122] & -- & -- \\
-Cultural~network~opacity & -- & -- & -- & -- & -0.083 & [-0.225, 0.060] \\
-num\_unknown$times$close\_factorSomewhat~Close & -- & -- & -- & -- & 0.018 & [-0.143, 0.180] \\
-num\_unknown$times$close\_factorClose & -- & -- & -- & -- & -0.064 & [-0.274, 0.145] \\
+note{}={+ p \num{< 0.1}, * p \num{< 0.05}, ** p \num{< 0.01}, *** p \num{< 0.001}},
+note{ }={Note: All models control for ego and alter gender, structural embeddedness, residential proximity, friendship, race homophily, daily contact, non-linear tie duration, and baseline hazard variations across all 7 wave transitions (coefficients omitted for space). Random intercepts for egos are included. Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are logit-scale $\hat{\beta}$ with standard errors in parentheses. $N = 5{,}570$ dyad-periods.},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+width=\linewidth,
+colspec={X[2.6,l] X[1,c] X[1,c] X[1,c]},
+row{odd}={rowsep=0.4pt},
+row{even}={rowsep=0.4pt},
+hline{1}={1-4}{solid, black, 0.08em},
+hline{2}={1-4}{solid, black, 0.05em},
+hline{26}={1-4}{solid, black, 0.08em},
+}                     %% tabularray inner close
+ & {Closed-Form\\Matching} & {Open-Ended\\Activity} & {Cultural Network\\Opacity} \\
+(Intercept) & -0.061 & -0.154 & 0.197 \\
+ & (0.399) & (0.423) & (0.392) \\
+Closed-Form Matching & 0.067 & -- & -- \\
+ & (0.097) & -- & -- \\
+Open-Ended Activity Matching & -- & 0.127 & -- \\
+ & -- & (0.100) & -- \\
+Cultural Network Opacity & -- & -- & -0.083 \\
+ & -- & -- & (0.073) \\
+Somewhat Close & 0.338 & 0.320 & 0.319$^{+}$ \\
+ & (0.209) & (0.259) & (0.163) \\
+Close & 0.730$^{***}$ & 0.993$^{***}$ & 0.818$^{***}$ \\
+ & (0.219) & (0.270) & (0.172) \\
+Closed-Form Matching $\times$ Somewhat Close & 0.006 & -- & -- \\
+ & (0.102) & -- & -- \\
+Closed-Form Matching $\times$ Close & 0.049 & -- & -- \\
+ & (0.102) & -- & -- \\
+Open-Ended Activity Matching $\times$ Somewhat Close & -- & -0.009 & -- \\
+ & -- & (0.107) & -- \\
+Open-Ended Activity Matching $\times$ Close & -- & -0.087 & -- \\
+ & -- & (0.107) & -- \\
+Cultural Network Opacity $\times$ Somewhat Close & -- & -- & 0.018 \\
+ & -- & -- & (0.082) \\
+Cultural Network Opacity $\times$ Close & -- & -- & -0.064 \\
+ & -- & -- & (0.107) \\
 \end{talltblr}
+\end{table}

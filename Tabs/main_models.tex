@@ -7,41 +7,41 @@ note{ }={Note: All models control for ego and alter gender, non-linear tie durat
 ]                     %% tabularray outer close
 {                     %% tabularray inner open
 width=\linewidth,
-colspec={X[2.5,l] X[1,c] X[1,c] X[1,c] X[1.1,c]},
+colspec={X[2.5,l] X[1,c] X[1,c] X[1,c] X[1,c] X[1.1,c]},
 row{odd}={rowsep=0.5pt},
 row{even}={rowsep=0.5pt},
-hline{2}={1-5}{solid, black, 0.05em},
-hline{26}={1-5}{solid, black, 0.05em},
-hline{1}={1-5}{solid, black, 0.08em},
-hline{29}={1-5}{solid, black, 0.08em},
+hline{2}={1-6}{solid, black, 0.05em},
+hline{26}={1-6}{solid, black, 0.05em},
+hline{1}={1-6}{solid, black, 0.08em},
+hline{29}={1-6}{solid, black, 0.08em},
 }                     %% tabularray inner close
- & {Model 1\\Closed} & {Model 2\\+ Open} & {Model 3\\+ Opacity} & {Model 4\\+ Embed.} \\
-Closed-Form Matches & \num{1.104}** & \num{1.091}** & \num{1.077}* & \num{1.074}* \\
- & (\num{0.036}) & (\num{0.036}) & (\num{0.037}) & (\num{0.037}) \\
-Open-Ended Matches &  & \num{1.079}* & \num{1.075}* & \num{1.070}* \\
- &  & (\num{0.034}) & (\num{0.034}) & (\num{0.034}) \\
-Network Opacity &  &  & \num{0.948} & \num{0.953} \\
- &  &  & (\num{0.038}) & (\num{0.038}) \\
-Structural Embeddedness (Common Alters) &  &  &  & \num{1.124}** \\
- &  &  &  & (\num{0.051}) \\
-Subjective Closeness: Somewhat & \num{1.458}** & \num{1.407}* & \num{1.387}* & \num{1.359}* \\
- & (\num{0.206}) & (\num{0.200}) & (\num{0.198}) & (\num{0.195}) \\
-Subjective Closeness: Close & \num{2.416}*** & \num{2.274}*** & \num{2.219}*** & \num{2.126}*** \\
- & (\num{0.364}) & (\num{0.348}) & (\num{0.342}) & (\num{0.330}) \\
-Roommate/Dormmate & \num{0.780} & \num{0.780} & \num{0.776} & \num{0.786} \\
- & (\num{0.193}) & (\num{0.193}) & (\num{0.193}) & (\num{0.196}) \\
-Friend & \num{0.707} & \num{0.700} & \num{0.702} & \num{0.709} \\
- & (\num{0.175}) & (\num{0.173}) & (\num{0.174}) & (\num{0.177}) \\
-Frequency: Daily (vs Weekly) & \num{1.119} & \num{1.106} & \num{1.085} & \num{1.081} \\
- & (\num{0.146}) & (\num{0.145}) & (\num{0.143}) & (\num{0.143}) \\
-Race Homophily: Same Race & \num{0.948} & \num{0.942} & \num{0.933} & \num{0.930} \\
- & (\num{0.122}) & (\num{0.122}) & (\num{0.121}) & (\num{0.120}) \\
-Tie Duration (Scaled) & \num{0.791} & \num{0.783} & \num{0.762} & \num{0.731} \\
- & (\num{0.182}) & (\num{0.181}) & (\num{0.176}) & (\num{0.170}) \\
-Tie Duration Sq (Scaled) & \num{1.250} & \num{1.276} & \num{1.302} & \num{1.359} \\
- & (\num{0.308}) & (\num{0.314}) & (\num{0.322}) & (\num{0.337}) \\
-Num.Obs. & \num{5321} & \num{5321} & \num{5321} & \num{5321} \\
-AIC & \num{5124.9} & \num{5120.8} & \num{5121.1} & \num{5116.1} \\
-BIC & \num{5249.9} & \num{5252.4} & \num{5259.3} & \num{5260.9} \\
+ & {Model 1\\Closed} & {Model 2\\+ Open} & {Model 3\\Opacity Only} & {Model 4\\+ Matches} & {Model 5\\+ Embed.} \\
+Closed-Form Matches & \num{1.103}** & \num{1.090}** &  & \num{1.077}* & \num{1.073}* \\
+ & (\num{0.036}) & (\num{0.036}) &  & (\num{0.037}) & (\num{0.037}) \\
+Open-Ended Matches &  & \num{1.079}* &  & \num{1.075}* & \num{1.070}* \\
+ &  & (\num{0.034}) &  & (\num{0.034}) & (\num{0.034}) \\
+Network Opacity &  &  & \num{0.915}* & \num{0.948} & \num{0.953} \\
+ &  &  & (\num{0.035}) & (\num{0.038}) & (\num{0.038}) \\
+Structural Embeddedness (Common Alters) &  &  &  &  & \num{1.124}** \\
+ &  &  &  &  & (\num{0.051}) \\
+Subjective Closeness: Somewhat & \num{1.458}** & \num{1.407}* & \num{1.439}* & \num{1.387}* & \num{1.359}* \\
+ & (\num{0.207}) & (\num{0.200}) & (\num{0.205}) & (\num{0.198}) & (\num{0.195}) \\
+Subjective Closeness: Close & \num{2.416}*** & \num{2.275}*** & \num{2.377}*** & \num{2.219}*** & \num{2.126}*** \\
+ & (\num{0.364}) & (\num{0.348}) & (\num{0.362}) & (\num{0.342}) & (\num{0.330}) \\
+Roommate/Dormmate & \num{0.780} & \num{0.780} & \num{0.781} & \num{0.776} & \num{0.786} \\
+ & (\num{0.193}) & (\num{0.194}) & (\num{0.194}) & (\num{0.193}) & (\num{0.196}) \\
+Friend & \num{0.707} & \num{0.700} & \num{0.726} & \num{0.702} & \num{0.710} \\
+ & (\num{0.175}) & (\num{0.173}) & (\num{0.180}) & (\num{0.174}) & (\num{0.177}) \\
+Frequency: Daily (vs Weekly) & \num{1.119} & \num{1.106} & \num{1.096} & \num{1.085} & \num{1.081} \\
+ & (\num{0.146}) & (\num{0.145}) & (\num{0.144}) & (\num{0.143}) & (\num{0.143}) \\
+Race Homophily: Same Race & \num{0.949} & \num{0.942} & \num{0.937} & \num{0.933} & \num{0.930} \\
+ & (\num{0.122}) & (\num{0.122}) & (\num{0.121}) & (\num{0.121}) & (\num{0.120}) \\
+Tie Duration (Scaled) & \num{0.791} & \num{0.783} & \num{0.784} & \num{0.762} & \num{0.731} \\
+ & (\num{0.182}) & (\num{0.181}) & (\num{0.181}) & (\num{0.176}) & (\num{0.170}) \\
+Tie Duration Sq (Scaled) & \num{1.250} & \num{1.276} & \num{1.251} & \num{1.302} & \num{1.358} \\
+ & (\num{0.307}) & (\num{0.314}) & (\num{0.308}) & (\num{0.322}) & (\num{0.337}) \\
+Num.Obs. & \num{5321} & \num{5321} & \num{5321} & \num{5321} & \num{5321} \\
+AIC & \num{5125.0} & \num{5121.0} & \num{5128.9} & \num{5121.2} & \num{5116.2} \\
+BIC & \num{5250.0} & \num{5252.6} & \num{5253.9} & \num{5259.3} & \num{5261.0} \\
 \end{talltblr}
 \end{table}

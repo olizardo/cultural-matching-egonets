@@ -95,9 +95,48 @@ if (file.exists(nets_rds_path)) {
 message("[2/5] Generating descriptive tables (Tabs/desc_cont.tex, Tabs/desc_cat.tex)...")
 
 # Table 1: Continuous Variables
+# Derive every matching/mismatch variant used downstream so Table 1 reports them all.
+# (Same per-domain logic as the Table 8 decomposition in Section 6; computed here on
+# df_period so the descriptives precede the models.)
+df_period <- df_period %>%
+  mutate(
+    pos_like_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & ((egomusic_ == 1 & altermusic_ == 1) | (egomusic_ == 2 & altermusic_ == 2))),
+    pos_like_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & ((egomovies_ == 1 & altermovies_ == 1) | (egomovies_ == 2 & altermovies_ == 2))),
+    pos_like_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & ((egobooks_ == 1 & alterbooks_ == 1) | (egobooks_ == 2 & alterbooks_ == 2))),
+    pos_like_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & ((egosports_ == 1 & altersports_ == 1) | (egosports_ == 2 & altersports_ == 2))),
+    pos_like_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & ((egogames_ == 1 & altergames_ == 1) | (egogames_ == 2 & altergames_ == 2))),
+    pos_like_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & ((egooutdoor_ == 1 & alteroutdoor_ == 1) | (egooutdoor_ == 2 & alteroutdoor_ == 2))),
+    shared_pos_likes_exact = rowSums(cbind(pos_like_music, pos_like_movies, pos_like_books, pos_like_sports, pos_like_games, pos_like_outdoor), na.rm = TRUE),
+    high_like_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & egomusic_ == 1 & altermusic_ == 1),
+    high_like_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & egomovies_ == 1 & altermovies_ == 1),
+    high_like_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & egobooks_ == 1 & alterbooks_ == 1),
+    high_like_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & egosports_ == 1 & altersports_ == 1),
+    high_like_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & egogames_ == 1 & altergames_ == 1),
+    high_like_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ == 1 & alteroutdoor_ == 1),
+    shared_high_likes = rowSums(cbind(high_like_music, high_like_movies, high_like_books, high_like_sports, high_like_games, high_like_outdoor), na.rm = TRUE),
+    dislike_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & egomusic_ == 3 & altermusic_ %in% 3:4),
+    dislike_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & egomovies_ == 3 & altermovies_ %in% 3:4),
+    dislike_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & egobooks_ == 3 & alterbooks_ %in% 3:4),
+    dislike_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & egosports_ == 3 & altersports_ %in% 3:4),
+    dislike_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & egogames_ == 3 & altergames_ %in% 3:4),
+    dislike_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ == 3 & alteroutdoor_ %in% 3:4),
+    shared_dislikes = rowSums(cbind(dislike_music, dislike_movies, dislike_books, dislike_sports, dislike_games, dislike_outdoor), na.rm = TRUE),
+    mismatch_music = as.numeric((egomusic_ == 1 & altermusic_ == 3) | (egomusic_ == 3 & altermusic_ == 1)),
+    mismatch_movies = as.numeric((egomovies_ == 1 & altermovies_ == 3) | (egomovies_ == 3 & altermovies_ == 1)),
+    mismatch_books = as.numeric((egobooks_ == 1 & alterbooks_ == 3) | (egobooks_ == 3 & alterbooks_ == 1)),
+    mismatch_sports = as.numeric((egosports_ == 1 & altersports_ == 3) | (egosports_ == 3 & altersports_ == 1)),
+    mismatch_games = as.numeric((egogames_ == 1 & altergames_ == 3) | (egogames_ == 3 & altergames_ == 1)),
+    mismatch_outdoor = as.numeric((egooutdoor_ == 1 & alteroutdoor_ == 3) | (egooutdoor_ == 3 & alteroutdoor_ == 1)),
+    num_mismatch = rowSums(cbind(mismatch_music, mismatch_movies, mismatch_books, mismatch_sports, mismatch_games, mismatch_outdoor), na.rm = TRUE)
+  )
+
 cont_vars <- list(
   "Closed-Form Cultural Matching" = df_period$num_match_closed,
   "Open-Ended Activity Matching" = df_period$open_match_count,
+  "Shared Positive Interests (Exact)" = df_period$shared_pos_likes_exact,
+  "Shared Strong Interests (High)" = df_period$shared_high_likes,
+  "Shared Disinterest / Dislikes" = df_period$shared_dislikes,
+  "Known Cultural Mismatch (1 vs 3)" = df_period$num_mismatch,
   "Cultural Network Opacity" = df_period$num_unknown,
   "Structural Embeddedness (Common Alters)" = df_period$common_alters,
   "Tie Duration (Years)" = df_period$duration_
@@ -360,6 +399,13 @@ mod_opac_base <- glmer(
   data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
+# Opacity-only model (no matching terms): isolates the opacity main effect
+# before matching is partialled out, so its attenuation in mod_opac_base is visible.
+mod_opac_only <- glmer(
+  as.formula(paste("persisted ~ num_unknown +", ctrl_vars, "+ (1 | egoid)")),
+  data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
+)
+
 mod_embed <- glmer(
   as.formula(paste("persisted ~ num_match_closed + open_match_count + num_unknown + common_alters_std +", ctrl_vars, "+ (1 | egoid)")),
   data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
@@ -429,7 +475,7 @@ get_coefs <- function(mod) {
   )
 }
 
-mods <- list(mod_closed, mod_open, mod_opac_base, mod_embed)
+mods <- list(mod_closed, mod_open, mod_opac_only, mod_opac_base, mod_embed)
 res_list <- map(mods, get_coefs)
 
 # Audit dump: exact coefficients/p-values for every glmer/clogit in the pipeline
@@ -460,8 +506,9 @@ dump_coefs_all <- function() {
 }
 dump_coefs("main_m1_closed", mod_closed)
 dump_coefs("main_m2_open", mod_open)
-dump_coefs("main_m3_opacity", mod_opac_base)
-dump_coefs("main_m4_embed", mod_embed)
+dump_coefs("main_m3_opacity_only", mod_opac_only)
+dump_coefs("main_m4_matching_opacity", mod_opac_base)
+dump_coefs("main_m5_embed", mod_embed)
 
 terms_order <- c(
   "num_match_closed" = "Closed-Form Matches",
@@ -488,15 +535,15 @@ table_lines <- c(
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
-  "colspec={X[2.5,l] X[1,c] X[1,c] X[1,c] X[1.1,c]},",
+  "colspec={X[2.5,l] X[1,c] X[1,c] X[1,c] X[1,c] X[1.1,c]},",
   "row{odd}={rowsep=0.5pt},",
   "row{even}={rowsep=0.5pt},",
-  "hline{2}={1-5}{solid, black, 0.05em},",
-  paste0("hline{", 2 * length(terms_order) + 2, "}={1-5}{solid, black, 0.05em},"),
-  "hline{1}={1-5}{solid, black, 0.08em},",
-  paste0("hline{", 2 * length(terms_order) + 5, "}={1-5}{solid, black, 0.08em},"),
+  "hline{2}={1-6}{solid, black, 0.05em},",
+  paste0("hline{", 2 * length(terms_order) + 2, "}={1-6}{solid, black, 0.05em},"),
+  "hline{1}={1-6}{solid, black, 0.08em},",
+  paste0("hline{", 2 * length(terms_order) + 5, "}={1-6}{solid, black, 0.08em},"),
   "}                     %% tabularray inner close",
-  " & {Model 1\\\\Closed} & {Model 2\\\\+ Open} & {Model 3\\\\+ Opacity} & {Model 4\\\\+ Embed.} \\\\"
+  " & {Model 1\\\\Closed} & {Model 2\\\\+ Open} & {Model 3\\\\Opacity Only} & {Model 4\\\\+ Matches} & {Model 5\\\\+ Embed.} \\\\"
 )
 
 for (t_name in names(terms_order)) {
@@ -523,7 +570,7 @@ bic_str  <- paste(c("BIC", map_chr(res_list, ~ sprintf("\\num{%.1f}", .x$bic[1])
 table_lines <- c(table_lines, nobs_str, aic_str, bic_str, "\\end{talltblr}", "\\end{table}")
 writeLines(table_lines, here("Tabs", "main_models.tex"))
 
-# Figure 1: Main Effects Marginal Probability Plot (Model 4)
+# Figure 1: Main Effects Marginal Probability Plot (Model 5)
 comp_closed <- comparisons(
   mod_embed,
   variables = list(num_match_closed = range(df_period$num_match_closed, na.rm = TRUE)),
@@ -688,61 +735,110 @@ int_models <- list(
 )
 
 int_coefs <- imap(int_models, function(fit, nm) {
-  # broom.mixed is not a dependency; build CIs from the Wald SEs directly
+  # broom.mixed is not a dependency; read the Wald SEs directly
   s <- summary(fit)$coefficients
   tibble(Cultural_Variable = nm, term = rownames(s),
-         estimate = s[, 1], conf.low = s[, 1] - 1.96 * s[, 2],
-         conf.high = s[, 1] + 1.96 * s[, 2], p.value = s[, 4])
+         estimate = s[, 1], se = s[, 2], p.value = s[, 4])
 }) |>
-  list_rbind() |>
-  mutate(
-    term = recode(term,
-      "(Intercept)" = "(Intercept)",
-      num_match_closed = "Closed-form matching",
-      open_match_count = "Open-ended activity matching",
-      num_unknown = "Cultural network opacity",
-      close_factorSomewhat = "Somewhat close",
-      close_factorClose = "Close",
-      .default = term),
-    term = str_replace_all(term, "factor\\(([^)]+)\\)", "\\1"),
-    # Labels must carry no spaces: tabularray cells are space-delimited
-    term = str_replace_all(term, " ", "~"),
-    term = str_replace(term, ":", "$\\times$"))
+  list_rbind()
 
-fmt_est <- function(est) sprintf("%.3f", est)
-fmt_ci <- function(lo, hi) sprintf("[%.3f, %.3f]", lo, hi)
-fmt_p_int <- function(p) ifelse(is.na(p), "--",
-  ifelse(p < 0.001, "$<$0.001", sprintf("%.3f", p)))
-
-int_lines <- c(
-  "\\begin{talltblr}[",
-  "caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \\ref{fig-closeness-interactions}\\label{tbl-interaction-closeness}},",
-  "note{ }={Note: Mixed-effects logistic regressions of tie persistence on each cultural measure interacted with subjective closeness, with the full control set (structural embeddedness, residential proximity, friendship, race homophily, daily contact, gender composition, tie duration and its square, and wave transition fixed effects) and a random intercept for ego. Reference categories are not-close ties and zero matches (or zero unknown domains). Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are $\\hat{\\beta}$ with 95\\% CI in brackets ($^{*}p<0.05$). $N = 5{,}570$ dyad-periods.},",
-  "]{",
-  "colspec={Q[l]Q[c]Q[c]Q[c]Q[c]Q[c]Q[c]},",
-  "hline{2}={1-7}{solid},",
-  "}",
-  " & \\SetCell[c=2]{c}{Closed-Form Matching} & \\SetCell[c=2]{c}{Open-Ended Activity Matching} & \\SetCell[c=2]{c}{Opacity} \\\\",
-  "Predictor & $\\hat{\\beta}$ & 95\\% CI & $\\hat{\\beta}$ & 95\\% CI & $\\hat{\\beta}$ & 95\\% CI \\\\"
-)
-
-for (tp in unique(int_coefs$term)) {
-  tp_label <- gsub("_", "\\\\_", tp)
-  cells <- character(0)
-  for (nm in names(int_models)) {
-    r <- int_coefs |> filter(Cultural_Variable == nm, term == tp)
-    if (nrow(r) == 0) {
-      cells <- c(cells, "--", "--")
-    } else {
-      cells <- c(cells,
-        paste0(fmt_est(r$estimate), ifelse(r$p.value < 0.05, "$^{*}$", "")),
-        fmt_ci(r$conf.low, r$conf.high))
-    }
-  }
-  int_lines <- c(int_lines, paste0(tp_label, " & ", paste(cells, collapse = " & "), " \\\\"))
+# Readable labels mirroring the main-effects table
+make_term_label <- function(term) {
+  tok <- c(
+    "alterfemale_factorWomen"   = "Alter Female",
+    "female_factorWomen"        = "Ego Female",
+    "num_match_closed"          = "Closed-Form Matching",
+    "open_match_count"          = "Open-Ended Activity Matching",
+    "num_unknown"               = "Cultural Network Opacity",
+    "close_factorSomewhat Close" = "Somewhat Close",
+    "close_factorClose"         = "Close",
+    "common_alters_std"         = "Structural Embeddedness",
+    "same_dorm"                 = "Roommate/Dormmate",
+    "is_friend"                 = "Friend",
+    "race_homophilyHomophilous" = "Same Race",
+    "race_homophilyUnknown"     = "Race Homophily (Unknown)",
+    "freq_daily"                = "Daily Frequency",
+    "duration_sq_c"             = "Tie Duration Sq",
+    "duration_c"                = "Tie Duration"
+  )
+  out <- term
+  for (k in names(tok)) out <- str_replace_all(out, fixed(k), tok[[k]])
+  out <- vapply(strsplit(out, ":", fixed = TRUE),
+                function(p) paste(p, collapse = " $\\times$ "), character(1))
+  str_replace(out, "^periodWave ", "Wave ")
 }
 
-int_lines <- c(int_lines, "\\end{talltblr}")
+int_coefs <- int_coefs |> mutate(label = make_term_label(term))
+
+fmt_star <- function(p) ifelse(is.na(p), "",
+  ifelse(p < 0.001, "$^{***}$", ifelse(p < 0.01, "$^{**}$",
+  ifelse(p < 0.05, "$^{*}$", ifelse(p < 0.1, "$^{+}$", "")))))
+fmt_beta <- function(est, p) paste0(sprintf("%.3f", est), fmt_star(p))
+fmt_se   <- function(se) sprintf("(%.3f)", se)
+
+# Curated row order: cultural coefficients and their interactions, then controls
+row_order <- c(
+  "(Intercept)",
+  "Closed-Form Matching", "Open-Ended Activity Matching", "Cultural Network Opacity",
+  "Somewhat Close", "Close",
+  "Closed-Form Matching $\\times$ Somewhat Close",
+  "Closed-Form Matching $\\times$ Close",
+  "Open-Ended Activity Matching $\\times$ Somewhat Close",
+  "Open-Ended Activity Matching $\\times$ Close",
+  "Cultural Network Opacity $\\times$ Somewhat Close",
+  "Cultural Network Opacity $\\times$ Close",
+  "Structural Embeddedness", "Roommate/Dormmate", "Friend",
+  "Same Race", "Race Homophily (Unknown)", "Daily Frequency",
+  "Ego Female", "Alter Female", "Ego Female $\\times$ Alter Female",
+  "Tie Duration", "Tie Duration Sq"
+)
+present <- unique(int_coefs$label)
+# Wave transition fixed effects and the remaining controls are in the model but
+# omitted from the table (they would make it run past one page)
+present <- present[!str_detect(present, "^Wave ")]
+present <- present[order(match(present, row_order), na.last = TRUE)]
+present <- present[present %in% row_order[seq_len(12)]]
+n_cult  <- sum(present %in% row_order[seq_len(12)])
+n_total <- length(present)
+
+int_body <- unlist(lapply(present, function(lb) {
+  est_cells <- character(0); se_cells <- character(0)
+  for (nm in names(int_models)) {
+    r <- int_coefs |> filter(Cultural_Variable == nm, label == lb)
+    if (nrow(r) == 0) {
+      est_cells <- c(est_cells, "--"); se_cells <- c(se_cells, "--")
+    } else {
+      est_cells <- c(est_cells, fmt_beta(r$estimate, r$p.value))
+      se_cells  <- c(se_cells,  fmt_se(r$se))
+    }
+  }
+  c(paste0(lb, " & ", paste(est_cells, collapse = " & "), " \\\\"),
+    paste0(" & ", paste(se_cells, collapse = " & "), " \\\\"))
+}))
+
+int_lines <- c(
+  "\\begin{table}[htbp]",
+  "\\centering",
+  "\\begin{talltblr}[         %% tabularray outer open",
+  "caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \\ref{fig-closeness-interactions}\\label{tbl-interaction-closeness}},",
+  "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
+  "note{ }={Note: All models control for ego and alter gender, structural embeddedness, residential proximity, friendship, race homophily, daily contact, non-linear tie duration, and baseline hazard variations across all 7 wave transitions (coefficients omitted for space). Random intercepts for egos are included. Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are logit-scale $\\hat{\\beta}$ with standard errors in parentheses. $N = 5{,}570$ dyad-periods.},",
+  "]                     %% tabularray outer close",
+  "{                     %% tabularray inner open",
+  "width=\\linewidth,",
+  "colspec={X[2.6,l] X[1,c] X[1,c] X[1,c]},",
+  "row{odd}={rowsep=0.4pt},",
+  "row{even}={rowsep=0.4pt},",
+  "hline{1}={1-4}{solid, black, 0.08em},",
+  "hline{2}={1-4}{solid, black, 0.05em},",
+  if (n_cult < n_total) sprintf("hline{%d}={1-4}{solid, black, 0.05em},", 2 + 2 * n_cult),
+  sprintf("hline{%d}={1-4}{solid, black, 0.08em},", 2 + 2 * n_total),
+  "}                     %% tabularray inner close",
+  " & {Closed-Form\\\\Matching} & {Open-Ended\\\\Activity} & {Cultural Network\\\\Opacity} \\\\",
+  int_body,
+  "\\end{talltblr}",
+  "\\end{table}"
+)
 
 writeLines(int_lines, here("Tabs", "interaction_closeness.tex"))
 
@@ -815,8 +911,12 @@ tab_lines <- c(
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
-  "colspec={X[3,l] X[1.4,c] X[1.4,c] X[1.4,c] X[2.2,c]},",
+  "colspec={X[2.6,l] X[1.5,c] X[1.5,c] X[1.5,c] X[1.6,c]},",
+  "row{odd}={rowsep=0.3pt},",
+  "row{even}={rowsep=0.3pt},",
+  "hline{1}={1-5}{solid, black, 0.08em},",
   "hline{2}={1-5}{solid, black, 0.05em},",
+  "hline{5}={1-5}{solid, black, 0.08em},",
   "}                     %% tabularray inner close",
   " & Close & Somewhat Close & Not Close & Close $-$ Not Close \\\\"
 )
@@ -842,123 +942,6 @@ writeLines(c("Cultural Variable,contrast,conf_low,conf_high,p_value",
 tab_lines <- c(tab_lines, "\\end{talltblr}", "\\end{table}")
 writeLines(tab_lines, here("Tabs", "closeness_contrasts.tex"))
 
-# ------------------------------------------------------------------------------
-# Within-ego (ego fixed-effects) closeness moderation: AMEs by closeness level
-# from conditional logit models with matching x closeness interactions, using
-# the same uniroot fixed-effect approach as Figure 3. Confidence intervals on
-# the Close - Not Close contrast come from a Monte Carlo simulation over the
-# coefficient covariance matrix (betas redrawn; ego fixed effects re-solved for
-# each draw via Newton iterations).
-message("[4b/5] Within-ego closeness contrasts...")
-
-fe_int_specs <- list(
-  "Closed-Form Cultural Matching" = list(var = "num_match_closed", xmax = 6),
-  "Open-Ended Activity Matching" = list(var = "open_match_count", xmax = 5),
-  "Cultural Network Opacity" = list(var = "num_unknown", xmax = 6)
-)
-
-fe_rhs_base <- "~ common_alters_std + same_dorm + is_friend + race_homophily + freq_daily + alterfemale_factor + close_factor + duration_c + duration_sq_c + period"
-fe_vars_keep <- c("persisted", "close_factor", "duration_c", "duration_sq_c", "period",
-                  "common_alters_std", "same_dorm", "is_friend", "race_homophily", "freq_daily",
-                  "alterfemale_factor", "egoid")
-
-fe_int_fits <- map(fe_int_specs, function(s) {
-  survival::clogit(
-    as.formula(paste("persisted ~", s$var, "* close_factor +",
-                     substring(fe_rhs_base, 3), "+ strata(egoid)")),
-    data = df_period, method = "efron"
-  )
-})
-
-solve_alpha_vec <- function(eta_list, mi_vec, n_iter = 100) {
-  # Newton iterations for alpha_i solving sum_j plogis(alpha_i + eta_ij) = mi_i
-  alpha <- rep(0, length(eta_list))
-  for (k in seq_len(n_iter)) {
-    g <- mapply(function(e, a, m) sum(plogis(a + e)) - m, eta_list, alpha, mi_vec)
-    dg <- mapply(function(e, a) sum(plogis(a + e) * (1 - plogis(a + e))), eta_list, alpha)
-    step <- ifelse(dg > 0, g / dg, 0)
-    alpha <- alpha - pmin(pmax(step, -5), 5)
-    if (max(abs(g)) < 1e-8) break
-  }
-  alpha
-}
-
-fe_ame_by_level <- function(fit, var_name, x_max, data = df_period) {
-  cf <- coef(fit)
-  cc <- data |> dplyr::select(all_of(c(fe_vars_keep, var_name))) |>
-    filter(if_all(-egoid, ~ !is.na(.x)))
-  X <- model.matrix(as.formula(fe_rhs_base), data = cc)
-  is_var_col <- grepl(var_name, colnames(X))
-  x_vec <- cc[[var_name]]
-  mi_info <- cc |>
-    group_by(egoid) |> summarise(mi = first(sum(persisted[persisted %in% c(0, 1)])), .groups = "drop")
-  grp <- cc |> group_by(egoid) |> group_rows()
-  eta_by_ego <- split(seq_len(nrow(cc)), cc$egoid)
-  compute_ames <- function(b_vec) {
-    Xb <- X[, colnames(X) != "(Intercept)", drop = FALSE]
-    b0 <- b_vec[colnames(Xb)]
-    eta0 <- as.vector(Xb %*% b0)
-    b <- b_vec[[var_name]]
-    mi_vec <- sapply(eta_by_ego, function(idx) sum(cc$persisted[idx]))
-    eta_list <- eta_by_ego  # row indices per ego; eta0 is aligned to cc rows
-    keep <- mi_vec > 0 & mi_vec < lengths(eta_list)
-    alpha <- solve_alpha_vec(eta_list[keep], mi_vec[keep])
-    idx_keep <- unlist(eta_list[keep], use.names = FALSE)
-    alpha_rep <- rep(alpha, times = lengths(eta_list)[keep])
-    eta_other <- alpha_rep + eta0[idx_keep] - b * x_vec[idx_keep]
-    me <- plogis(eta_other + b * x_max) - plogis(eta_other)
-    lvl <- cc$close_factor[idx_keep]
-    c(nc = mean(me[lvl == "Not Close"]),
-      sc = mean(me[lvl == "Somewhat Close"]),
-      c = mean(me[lvl == "Close"]))
-  }
-  point <- compute_ames(cf)
-  set.seed(20261)
-  draws <- MASS::mvrnorm(500, cf, vcov(fit))
-  boot <- t(apply(draws, 1, compute_ames))
-  diff_point <- point["c"] - point["nc"]
-  diff_boot <- boot[, "c"] - boot[, "nc"]
-  tibble(
-    Cultural_Variable = var_name,
-    AME_Not_Close = unname(point["nc"]), AME_Somewhat = unname(point["sc"]), AME_Close = unname(point["c"]),
-    Contrast = unname(diff_point),
-    CI_Low = unname(quantile(diff_boot, 0.025)), CI_High = unname(quantile(diff_boot, 0.975)),
-    p_MC = unname(2 * pmin(mean(diff_boot >= 0), mean(diff_boot <= 0)))
-  )
-}
-
-fe_ame_table <- imap(fe_int_specs, function(s, nm) fe_ame_by_level(fe_int_fits[[nm]], s$var, s$xmax)) |>
-  list_rbind() |>
-  mutate(across(where(is.numeric), ~ round(.x, 4)))
-
-fe_ame_tex <- fe_ame_table |>
-  mutate(
-    AME_Not_Close = sprintf("%.3f", AME_Not_Close),
-    AME_Somewhat = sprintf("%.3f", AME_Somewhat),
-    AME_Close = sprintf("%.3f", AME_Close),
-    Contrast = sprintf("%.3f", Contrast),
-    CI = sprintf("[%.3f, %.3f]", CI_Low, CI_High),
-    p_MC = ifelse(p_MC < 0.001, "$<$0.001", sprintf("%.3f", p_MC))
-  )
-
-fe_lines <- c(
-  "\\begin{talltblr}[",
-  "caption={Within-Ego Average Marginal Effects by Subjective Closeness and Close--Not Close Contrast \\label{tbl-fe-closeness-contrasts}},",
-  "note{ }={Note: Estimates from ego fixed-effects (conditional logit) models with matching $\\times$ closeness interactions. AMEs are discrete changes from 0 to the observed maximum of each measure, averaged over dyad-periods within each closeness category, with ego fixed effects solved to match each ego's tie-decay count. CIs and p-values for the Close--Not Close contrast come from a Monte Carlo simulation over the coefficient covariance matrix (500 draws; ego fixed effects re-solved per draw). $N$ = dyad-periods within egos exhibiting within-ego variation in tie decay.},",
-  "]{                     %% tabularray inner open",
-  "colspec={Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]}",
-  "}                     %% tabularray inner close",
-  " & Not Close & Somewhat Close & Close & Contrast (Close--Not Close) & 95\\% CI & $p$ \\\\",
-  apply(fe_ame_tex, 1, function(r) {
-    label <- c("num_match_closed" = "Closed-Form Cultural Matching",
-               "open_match_count" = "Open-Ended Activity Matching",
-               "num_unknown" = "Cultural Network Opacity")[r[["Cultural_Variable"]]]
-    paste0(label, " & ", r[["AME_Not_Close"]], " & ", r[["AME_Somewhat"]], " & ",
-           r[["AME_Close"]], " & ", r[["Contrast"]], " & ", r[["CI"]], " & ", r[["p_MC"]], " \\\\")
-  }),
-  "\\end{talltblr}"
-)
-writeLines(fe_lines, here("Tabs", "fe_closeness_contrasts.tex"))
 
 
 
@@ -1372,7 +1355,18 @@ df_decomposed <- df_period %>%
     dislike_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & egosports_ == 3 & altersports_ %in% 3:4),
     dislike_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & egogames_ == 3 & altergames_ %in% 3:4),
     dislike_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ == 3 & alteroutdoor_ %in% 3:4),
-    shared_dislikes = dislike_music + dislike_movies + dislike_books + dislike_sports + dislike_games + dislike_outdoor
+    shared_dislikes = dislike_music + dislike_movies + dislike_books + dislike_sports + dislike_games + dislike_outdoor,
+
+    # Known cultural mismatch: strong divergence, one side "Very interested" (1)
+    # and the other "Not at all" (3), in either direction. Definite positions only,
+    # so alter "Not Sure" (4) and "Don't Know" (5) are excluded by construction.
+    mismatch_music = as.numeric((egomusic_ == 1 & altermusic_ == 3) | (egomusic_ == 3 & altermusic_ == 1)),
+    mismatch_movies = as.numeric((egomovies_ == 1 & altermovies_ == 3) | (egomovies_ == 3 & altermovies_ == 1)),
+    mismatch_books = as.numeric((egobooks_ == 1 & alterbooks_ == 3) | (egobooks_ == 3 & alterbooks_ == 1)),
+    mismatch_sports = as.numeric((egosports_ == 1 & altersports_ == 3) | (egosports_ == 3 & altersports_ == 1)),
+    mismatch_games = as.numeric((egogames_ == 1 & altergames_ == 3) | (egogames_ == 3 & altergames_ == 1)),
+    mismatch_outdoor = as.numeric((egooutdoor_ == 1 & alteroutdoor_ == 3) | (egooutdoor_ == 3 & alteroutdoor_ == 1)),
+    num_mismatch = rowSums(cbind(mismatch_music, mismatch_movies, mismatch_books, mismatch_sports, mismatch_games, mismatch_outdoor), na.rm = TRUE)
   )
 
 mod_decomp1 <- glmer(
@@ -1385,15 +1379,24 @@ mod_decomp2 <- glmer(
   data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
+# Model 4: aggregated matching + known mismatch + opacity, so mismatch is the
+# known-divergence residual net of matches and Don't-Know domains.
+mod_decomp3 <- glmer(
+  as.formula(paste("persisted ~ num_match_closed + num_mismatch + open_match_count + num_unknown +", ctrl_vars_full, "+ (1 | egoid)")),
+  data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
+)
+
 s_agg <- summary(mod_embed)$coefficients
 s_d1 <- summary(mod_decomp1)$coefficients
 s_d2 <- summary(mod_decomp2)$coefficients
+s_d3 <- summary(mod_decomp3)$coefficients
 
 dislike_terms <- c(
   "num_match_closed" = "Closed-Form Cultural Matching (Aggregated)",
   "shared_pos_likes_exact" = "Shared Positive Interests (Exact)",
   "shared_high_likes" = "Shared Strong Interests (High)",
   "shared_dislikes" = "Shared Disinterest / Dislikes",
+  "num_mismatch" = "Known Cultural Mismatch (1 vs 3)",
   "open_match_count" = "Open-Ended Activity Matching",
   "num_unknown" = "Cultural Network Opacity",
   "common_alters_std" = "Structural Embeddedness (Common Alters)",
@@ -1413,29 +1416,29 @@ dislike_lines <- c(
   "\\begin{talltblr}[         %% tabularray outer open",
   "caption={Sensitivity Analysis: Decomposing Shared Positive Interests versus Shared Disinterest\\label{tbl-dislikes}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
-  sprintf("note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = %s$ dyad-periods across %d egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego rating both self and alter as ``Very much''). All alter ratings are ego-reported perceptions, not direct alter self-reports.},",
+  sprintf("note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = %s$ dyad-periods across %d egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego rating both self and alter as ``Very much''). Model 4 enters aggregated matching, known cultural mismatch (domains where one party is ``Very interested'' and the other ``Not at all,'' in either direction), open-ended matching, and opacity together, so the mismatch coefficient is the strong-divergence residual net of matches and Don't-Know domains. All alter ratings are ego-reported perceptions, not direct alter self-reports.},",
           format(nobs(mod_decomp1), big.mark = ","), length(unique(model.frame(mod_decomp1)$egoid))),
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
-  "colspec={X[2.5,l] X[1.2,c] X[1.2,c] X[1.2,c]},",
+  "colspec={X[2.3,l] X[1.2,c] X[1.2,c] X[1.2,c] X[1.2,c]},",
   "row{odd}={rowsep=0.2pt},",
   "row{even}={rowsep=0.2pt},",
-  "hline{2}={1-4}{solid, black, 0.05em},",
-  paste0("hline{", 2 * length(dislike_terms) + 2, "}={1-4}{solid, black, 0.05em},"),
-  "hline{1}={1-4}{solid, black, 0.08em},",
-  paste0("hline{", 2 * length(dislike_terms) + 5, "}={1-4}{solid, black, 0.08em},"),
+  "hline{2}={1-5}{solid, black, 0.05em},",
+  paste0("hline{", 2 * length(dislike_terms) + 2, "}={1-5}{solid, black, 0.05em},"),
+  "hline{1}={1-5}{solid, black, 0.08em},",
+  paste0("hline{", 2 * length(dislike_terms) + 5, "}={1-5}{solid, black, 0.08em},"),
   "column{1}={}{halign=l},",
-  "column{2-4}={}{halign=c},",
+  "column{2-5}={}{halign=c},",
   "}                     %% tabularray inner close",
-  "& {Model 1\\\\Aggregated} & {Model 2\\\\Exact Likes} & {Model 3\\\\High Likes} \\\\"
+  "& {Model 1\\\\Aggregated} & {Model 2\\\\Exact Likes} & {Model 3\\\\High Likes} & {Model 4\\\\Mismatch} \\\\"
 )
 
 for (t in names(dislike_terms)) {
   label <- dislike_terms[t]
   row_ors <- c()
   row_ses <- c()
-  for (s_mat in list(s_agg, s_d1, s_d2)) {
+  for (s_mat in list(s_agg, s_d1, s_d2, s_d3)) {
     if (t %in% rownames(s_mat)) {
       est <- s_mat[t, "Estimate"]
       se <- s_mat[t, "Std. Error"]
@@ -1455,11 +1458,11 @@ for (t in names(dislike_terms)) {
 
 dislike_lines <- c(
   dislike_lines,
-  sprintf("Ego Random Intercept SD ($\\sigma_u$) & \\num{%.3f} & \\num{%.3f} & \\num{%.3f} \\\\", 
-          as.data.frame(VarCorr(mod_embed))$sdcor[1], as.data.frame(VarCorr(mod_decomp1))$sdcor[1], as.data.frame(VarCorr(mod_decomp2))$sdcor[1]),
-  sprintf("Dyad-Periods ($N$) & \\num{%d} & \\num{%d} & \\num{%d} \\\\", nobs(mod_embed), nobs(mod_decomp1), nobs(mod_decomp2)),
-  sprintf("Unique Egos & \\num{%d} & \\num{%d} & \\num{%d} \\\\",
-          length(unique(model.frame(mod_embed)$egoid)), length(unique(model.frame(mod_decomp1)$egoid)), length(unique(model.frame(mod_decomp2)$egoid))),
+  sprintf("Ego Random Intercept SD ($\\sigma_u$) & \\num{%.3f} & \\num{%.3f} & \\num{%.3f} & \\num{%.3f} \\\\", 
+          as.data.frame(VarCorr(mod_embed))$sdcor[1], as.data.frame(VarCorr(mod_decomp1))$sdcor[1], as.data.frame(VarCorr(mod_decomp2))$sdcor[1], as.data.frame(VarCorr(mod_decomp3))$sdcor[1]),
+  sprintf("Dyad-Periods ($N$) & \\num{%d} & \\num{%d} & \\num{%d} & \\num{%d} \\\\", nobs(mod_embed), nobs(mod_decomp1), nobs(mod_decomp2), nobs(mod_decomp3)),
+  sprintf("Unique Egos & \\num{%d} & \\num{%d} & \\num{%d} & \\num{%d} \\\\",
+          length(unique(model.frame(mod_embed)$egoid)), length(unique(model.frame(mod_decomp1)$egoid)), length(unique(model.frame(mod_decomp2)$egoid)), length(unique(model.frame(mod_decomp3)$egoid))),
   "\\end{talltblr}",
   "\\end{table}"
 )
@@ -1574,4 +1577,5 @@ dump_coefs("dyad_clustered", fit_dyad)
 dump_coefs("no_alter_ego", fit_no_alter_ego)
 dump_coefs("dislikes_m2_positive_exact", mod_decomp1)
 dump_coefs("dislikes_m3_strong", mod_decomp2)
+dump_coefs("dislikes_m4_mismatch", mod_decomp3)
 dump_coefs_all()
