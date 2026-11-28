@@ -1,6 +1,6 @@
 # Cultural Matching and the Persistence of Social Ties
 
-This repository contains the replication materials—code and a download/build pipeline—for the paper **"Cultural Matching and the Persistence of Social Ties"** by Omar Lizardo. The manuscript, response memos, and peer-review materials are maintained separately (on Overleaf and locally) and are not part of this repository.
+This repository contains the replication materials—code and a download/build pipeline—for the paper **"Cultural Matching and the Persistence of Social Ties"** by Omar Lizardo. The manuscript, response memos, and peer-review materials are maintained separately and are not part of this repository.
 
 The cleaned, de-identified NetSense data are **not** stored here. They are downloaded on demand from the public NetSense Codebook site (https://olizardo.github.io/NetSense-Codebook/) by `Code/00_download_data.R`, so the repository stays data-free while the full analysis remains reproducible.
 
