@@ -718,15 +718,16 @@ int_lines <- c(
   "\\begin{talltblr}[",
   "caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \\ref{fig-closeness-interactions}\\label{tbl-interaction-closeness}},",
   "note{ }={Note: Mixed-effects logistic regressions of tie persistence on each cultural measure interacted with subjective closeness, with the full control set (structural embeddedness, residential proximity, friendship, race homophily, daily contact, gender composition, tie duration and its square, and wave transition fixed effects) and a random intercept for ego. Reference categories are not-close ties and zero matches (or zero unknown domains). Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are $\\hat{\\beta}$ with 95\\% CI in brackets ($^{*}p<0.05$). $N = 5{,}570$ dyad-periods.},",
-  "{",
+  "]{",
   "colspec={Q[l]Q[c]Q[c]Q[c]Q[c]Q[c]Q[c]},",
   "hline{2}={1-7}{solid},",
   "}",
-  " & \\multicolumn{2}{c}{Closed-Form Matching} & \\multicolumn{2}{c}{Open-Ended Activity Matching} & \\multicolumn{2}{c}{Opacity} \\\\",
+  " & \\SetCell[c=2]{c}{Closed-Form Matching} & \\SetCell[c=2]{c}{Open-Ended Activity Matching} & \\SetCell[c=2]{c}{Opacity} \\\\",
   "Predictor & $\\hat{\\beta}$ & 95\\% CI & $\\hat{\\beta}$ & 95\\% CI & $\\hat{\\beta}$ & 95\\% CI \\\\"
 )
 
 for (tp in unique(int_coefs$term)) {
+  tp_label <- gsub("_", "\\\\_", tp)
   cells <- character(0)
   for (nm in names(int_models)) {
     r <- int_coefs |> filter(Cultural_Variable == nm, term == tp)
@@ -738,7 +739,7 @@ for (tp in unique(int_coefs$term)) {
         fmt_ci(r$conf.low, r$conf.high))
     }
   }
-  int_lines <- c(int_lines, paste0(tp, " & ", paste(cells, collapse = " & "), " \\\\"))
+  int_lines <- c(int_lines, paste0(tp_label, " & ", paste(cells, collapse = " & "), " \\\\"))
 }
 
 int_lines <- c(int_lines, "\\end{talltblr}")
@@ -943,17 +944,17 @@ fe_ame_tex <- fe_ame_table |>
 fe_lines <- c(
   "\\begin{talltblr}[",
   "caption={Within-Ego Average Marginal Effects by Subjective Closeness and Close--Not Close Contrast \\label{tbl-fe-closeness-contrasts}},",
-  "note{ }={Note: Estimates from ego fixed-effects (conditional logit) models with matching \\times closeness interactions. AMEs are discrete changes from 0 to the observed maximum of each measure, averaged over dyad-periods within each closeness category, with ego fixed effects solved to match each ego's tie-decay count. CIs and p-values for the Close--Not Close contrast come from a Monte Carlo simulation over the coefficient covariance matrix (500 draws; ego fixed effects re-solved per draw). $N$ = dyad-periods within egos exhibiting within-ego variation in tie decay.},",
-  "{                     %% tabularray inner open",
+  "note{ }={Note: Estimates from ego fixed-effects (conditional logit) models with matching $\\times$ closeness interactions. AMEs are discrete changes from 0 to the observed maximum of each measure, averaged over dyad-periods within each closeness category, with ego fixed effects solved to match each ego's tie-decay count. CIs and p-values for the Close--Not Close contrast come from a Monte Carlo simulation over the coefficient covariance matrix (500 draws; ego fixed effects re-solved per draw). $N$ = dyad-periods within egos exhibiting within-ego variation in tie decay.},",
+  "]{                     %% tabularray inner open",
   "colspec={Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]}",
   "}                     %% tabularray inner close",
-  " & Not Close & Somewhat Close & Close & Contrast (Close--Not Close) & 95% CI & $p$ \\",
+  " & Not Close & Somewhat Close & Close & Contrast (Close--Not Close) & 95\\% CI & $p$ \\\\",
   apply(fe_ame_tex, 1, function(r) {
     label <- c("num_match_closed" = "Closed-Form Cultural Matching",
                "open_match_count" = "Open-Ended Activity Matching",
                "num_unknown" = "Cultural Network Opacity")[r[["Cultural_Variable"]]]
     paste0(label, " & ", r[["AME_Not_Close"]], " & ", r[["AME_Somewhat"]], " & ",
-           r[["AME_Close"]], " & ", r[["Contrast"]], " & ", r[["CI"]], " & ", r[["p_MC"]], " \\")
+           r[["AME_Close"]], " & ", r[["Contrast"]], " & ", r[["CI"]], " & ", r[["p_MC"]], " \\\\")
   }),
   "\\end{talltblr}"
 )
