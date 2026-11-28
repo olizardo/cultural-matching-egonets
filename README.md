@@ -20,6 +20,7 @@ The project examines how cultural matching (shared tastes in music, movies, book
 ├── Plots/                          # Figures written by generate_deliverables.R
 ├── Tabs/                           # Regression and descriptive tables written by generate_deliverables.R
 ├── renv.lock                       # renv lockfile pinning exact package versions
+├── run_all.R                       # One-command wrapper running all four steps in order
 └── README.md
 ```
 
@@ -42,15 +43,15 @@ The primary dependencies include `tidyverse`, `lme4`, `survival`, `marginaleffec
 1. **Clone the Repository**: Clone this repository to your local machine or download it as a ZIP file.
 2. **Open the Project**: Open the working directory in your editor (e.g., Positron or RStudio) so paths resolve relative to the project root via the `here` package.
 3. **Install Dependencies**: Run `renv::restore()`.
-4. **Download the Data**:
+4. **Run the Pipeline**:
    ```bash
-   Rscript Code/00_download_data.R
+   Rscript run_all.R
    ```
-   This pulls the cleaned NetSense datasets from https://olizardo.github.io/NetSense-Codebook/ into `data/raw/`.
-5. **Run the Pipeline** (in order):
+   `run_all.R` runs the four steps below in order. To run them individually:
    ```bash
-   Rscript Code/prep_race.R          # build data/processed/ego_race.rds and alter_race.rds
-   Rscript Code/prep_all_waves.R     # build data/processed/adjacent_waves.rds
+   Rscript Code/00_download_data.R  # pull NetSense data from the public site into data/raw/
+   Rscript Code/prep_race.R         # build data/processed/ego_race.rds and alter_race.rds
+   Rscript Code/prep_all_waves.R    # build data/processed/adjacent_waves.rds
    Rscript Code/generate_deliverables.R
    ```
    The final script fits mixed-effects discrete-time survival models and writes tables and figures directly to the `Tabs/` and `Plots/` directories.
