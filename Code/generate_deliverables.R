@@ -1379,10 +1379,11 @@ mod_decomp2 <- glmer(
   data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
-# Model 4: aggregated matching + known mismatch + opacity, so mismatch is the
-# known-divergence residual net of matches and Don't-Know domains.
+# Model 4: opacity + known mismatch only (no matching terms), so the two
+# cognitive-access constructs are estimated side by side. This tests that
+# known disagreement and Don't-Know ignorance are separate predictors of decay.
 mod_decomp3 <- glmer(
-  as.formula(paste("persisted ~ num_match_closed + num_mismatch + open_match_count + num_unknown +", ctrl_vars_full, "+ (1 | egoid)")),
+  as.formula(paste("persisted ~ num_unknown + num_mismatch +", ctrl_vars_full, "+ (1 | egoid)")),
   data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
@@ -1416,7 +1417,7 @@ dislike_lines <- c(
   "\\begin{talltblr}[         %% tabularray outer open",
   "caption={Sensitivity Analysis: Decomposing Shared Positive Interests versus Shared Disinterest\\label{tbl-dislikes}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
-  sprintf("note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = %s$ dyad-periods across %d egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego rating both self and alter as ``Very much''). Model 4 enters aggregated matching, known cultural mismatch (domains where one party is ``Very interested'' and the other ``Not at all,'' in either direction), open-ended matching, and opacity together, so the mismatch coefficient is the strong-divergence residual net of matches and Don't-Know domains. All alter ratings are ego-reported perceptions, not direct alter self-reports.},",
+  sprintf("note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = %s$ dyad-periods across %d egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego rating both self and alter as ``Very much''). Model 4 enters cultural network opacity and known cultural mismatch (domains where one party is ``Very interested'' and the other ``Not at all,'' in either direction) together, with no matching terms, so the two cognitive-access constructs are estimated side by side and the mismatch coefficient is not a residual of known matches. All alter ratings are ego-reported perceptions, not direct alter self-reports.},",
           format(nobs(mod_decomp1), big.mark = ","), length(unique(model.frame(mod_decomp1)$egoid))),
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
@@ -1431,7 +1432,7 @@ dislike_lines <- c(
   "column{1}={}{halign=l},",
   "column{2-5}={}{halign=c},",
   "}                     %% tabularray inner close",
-  "& {Model 1\\\\Aggregated} & {Model 2\\\\Exact Likes} & {Model 3\\\\High Likes} & {Model 4\\\\Mismatch} \\\\"
+  "& {Model 1\\\\Aggregated} & {Model 2\\\\Exact Likes} & {Model 3\\\\High Likes} & {Model 4\\\\Opacity + Mismatch} \\\\"
 )
 
 for (t in names(dislike_terms)) {
