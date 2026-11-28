@@ -13,6 +13,7 @@
 *.synctex.gz
 *.out
 *.toc
+*.pdf
 .latexmkrc
 
 # Quarto temporary artifacts
