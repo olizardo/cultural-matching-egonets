@@ -12,7 +12,22 @@
 *.log
 *.synctex.gz
 *.out
+*.toc
+.latexmkrc
 
 # Quarto temporary artifacts
 *_cache/
 *_files/
+*.html
+
+# Manuscript, reviews, and project administration
+# (maintained locally and on Overleaf, not part of the replication repo)
+AGENTS.md
+manuscript*.tex
+manuscript_citations.bib
+response_to_reviewers*.md
+response_to_reviewers*.tex
+REVISION_PLAN*.md
+R2_REVISION_TODO*.md
+Decision on submission*.eml
+logs/

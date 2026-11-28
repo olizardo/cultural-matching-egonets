@@ -426,6 +426,37 @@ get_coefs <- function(mod) {
 mods <- list(mod_closed, mod_open, mod_opac_base, mod_embed)
 res_list <- map(mods, get_coefs)
 
+# Audit dump: exact coefficients/p-values for every glmer/clogit in the pipeline
+.coef_dump_env <- new.env(parent = emptyenv())
+.coef_dump_env$frames <- list()
+dump_coefs <- function(model_name, mod) {
+  s <- summary(mod)$coefficients
+  if ("Estimate" %in% colnames(s)) {
+    .coef_dump_env$frames[[model_name]] <-
+      get_coefs(mod) |> mutate(model = model_name, .before = 1)
+  } else {
+    # coxph/clogit layout: coef, exp(coef), se(coef), ..., z, Pr(>|z|)
+    est_col <- "coef"; se_col <- "se(coef)"
+    p_col <- grep("^Pr", colnames(s), value = TRUE)[1]
+    .coef_dump_env$frames[[model_name]] <- tibble(
+      model = model_name, term = rownames(s),
+      est = s[, est_col], se = s[, se_col],
+      or = exp(s[, est_col]), or_se = exp(s[, est_col]) * s[, se_col],
+      pval = s[, p_col], stars = "", nobs = nobs(mod),
+      aic = tryCatch(AIC(mod), error = function(e) NA_real_),
+      bic = tryCatch(BIC(mod), error = function(e) NA_real_)
+    )
+  }
+}
+dump_coefs_all <- function() {
+  bind_rows(.coef_dump_env$frames) |>
+    write_csv(here("logs", "model_coefficients_audit.csv"))
+}
+dump_coefs("main_m1_closed", mod_closed)
+dump_coefs("main_m2_open", mod_open)
+dump_coefs("main_m3_opacity", mod_opac_base)
+dump_coefs("main_m4_embed", mod_embed)
+
 terms_order <- c(
   "num_match_closed" = "Closed-Form Matches",
   "open_match_count" = "Open-Ended Matches",
@@ -640,6 +671,290 @@ p_int <- ggplot(comp_int_combined, aes(y = close_factor, x = estimate, fill = Cu
 
 ggsave(here("Plots", "interaction_closeness.png"), plot = p_int, width = 6.5, height = 6.0, dpi = 300)
 
+# Full coefficient-scale regression table for the Figure 2 interaction models
+# (Reviewer 1, Point 3). Reported alongside the probability-scale contrasts in
+# Tabs/closeness_contrasts.tex; product-term coefficients are not tests of
+# interaction on the probability scale.
+int_models <- list(
+  "Closed-Form Cultural Matching" = mod_close_int_closed,
+  "Open-Ended Activity Matching" = mod_close_int_open,
+  "Cultural Network Opacity" = mod_close_int_unknown
+)
+
+int_coefs <- imap(int_models, function(fit, nm) {
+  # broom.mixed is not a dependency; build CIs from the Wald SEs directly
+  s <- summary(fit)$coefficients
+  tibble(Cultural_Variable = nm, term = rownames(s),
+         estimate = s[, 1], conf.low = s[, 1] - 1.96 * s[, 2],
+         conf.high = s[, 1] + 1.96 * s[, 2], p.value = s[, 4])
+}) |>
+  list_rbind() |>
+  mutate(
+    term = recode(term,
+      "(Intercept)" = "(Intercept)",
+      num_match_closed = "Closed-form matching",
+      open_match_count = "Open-ended activity matching",
+      num_unknown = "Cultural network opacity",
+      close_factorSomewhat = "Somewhat close",
+      close_factorClose = "Close",
+      .default = term),
+    term = str_replace_all(term, "factor\\(([^)]+)\\)", "\\1"),
+    # Labels must carry no spaces: tabularray cells are space-delimited
+    term = str_replace_all(term, " ", "~"),
+    term = str_replace(term, ":", "$\\times$"))
+
+fmt_est <- function(est) sprintf("%.3f", est)
+fmt_ci <- function(lo, hi) sprintf("[%.3f, %.3f]", lo, hi)
+fmt_p_int <- function(p) ifelse(is.na(p), "--",
+  ifelse(p < 0.001, "$<$0.001", sprintf("%.3f", p)))
+
+int_lines <- c(
+  "\\begin{talltblr}[",
+  "caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \\ref{fig-closeness-interactions}\\label{tbl-interaction-closeness}},",
+  "note{ }={Note: Mixed-effects logistic regressions of tie persistence on each cultural measure interacted with subjective closeness, with the full control set (structural embeddedness, residential proximity, friendship, race homophily, daily contact, gender composition, tie duration and its square, and wave transition fixed effects) and a random intercept for ego. Reference categories are not-close ties and zero matches (or zero unknown domains). Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are $\\hat{\\beta}$ with 95\\% CI in brackets. $N = 5{,}570$ dyad-periods.},",
+  "{",
+  "colspec={Q[l]Q[c]Q[c]Q[c]Q[c]Q[c]Q[c]},",
+  "hline{2}={1-7}{solid},",
+  "}",
+  " & \\multicolumn{2}{c}{Closed-Form Matching} & \\multicolumn{2}{c}{Open-Ended Activity Matching} & \\multicolumn{2}{c}{Opacity} \\\\",
+  "Predictor & $\\hat{\\beta}$ & 95\\% CI & $\\hat{\\beta}$ & 95\\% CI & $\\hat{\\beta}$ & 95\\% CI \\\\"
+)
+
+for (tp in unique(int_coefs$term)) {
+  cells <- character(0)
+  for (nm in names(int_models)) {
+    r <- int_coefs |> filter(Cultural_Variable == nm, term == tp)
+    if (nrow(r) == 0) {
+      cells <- c(cells, "--", "--")
+    } else {
+      cells <- c(cells,
+        paste0(fmt_est(r$estimate), ifelse(r$p.value < 0.05, "$^{*}$", "")),
+        fmt_ci(r$conf.low, r$conf.high))
+    }
+  }
+  int_lines <- c(int_lines, paste0(tp, " & ", paste(cells, collapse = " & "), " \\\\"))
+}
+
+int_lines <- c(int_lines, "\\end{talltblr}")
+
+writeLines(int_lines, here("Tabs", "interaction_closeness.tex"))
+
+# Joint likelihood ratio tests of the two product terms per measure (Section 4.2).
+# Reported alongside the probability-scale contrasts: the LRT asks whether the
+# interaction terms are jointly zero on the logit scale, a different question
+# from whether the effect differs between closeness levels on the probability scale.
+add_rhs_int <- "common_alters_std + same_dorm + is_friend + race_homophily + freq_daily + female_factor * alterfemale_factor + duration_c + duration_sq_c + close_factor + period"
+
+lrt_int <- imap(int_models, function(fit, nm) {
+  var <- switch(nm,
+    "Closed-Form Cultural Matching" = "num_match_closed",
+    "Open-Ended Activity Matching" = "open_match_count",
+    "Cultural Network Opacity" = "num_unknown")
+  m0 <- glmer(as.formula(paste("persisted ~", var, "+", add_rhs_int, "+ (1 | egoid)")),
+              data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0)
+  a <- anova(m0, fit)
+  tibble(Measure = nm, df = 2L, Chisq = a$Chisq[2], p = a$`Pr(>Chisq)`[2],
+         AIC_additive = a$AIC[1], AIC_interaction = a$AIC[2])
+}) |> list_rbind()
+
+writeLines(c("Measure,df,Chisq,p,AIC_additive,AIC_interaction",
+             sprintf("%s,%d,%.3f,%.3f,%.1f,%.1f", lrt_int$Measure, lrt_int$df,
+                     lrt_int$Chisq, lrt_int$p, lrt_int$AIC_additive, lrt_int$AIC_interaction)),
+           here("logs", "closeness_lrt.csv"))
+
+# Formal probability-scale test of H3a (strong-tie amplification): average marginal
+# effects (discrete change 0 -> observed maximum) by closeness level, sample-averaged,
+# random effects integrated out (re.form = NA). Contrast: Close - Not Close.
+mods_list <- list(
+  "Closed-Form Cultural Matching" = list(fit = mod_close_int_closed, var = "num_match_closed", range = c(0, 6)),
+  "Open-Ended Activity Matching" = list(fit = mod_close_int_open, var = "open_match_count", range = c(0, 5)),
+  "Cultural Network Opacity" = list(fit = mod_close_int_unknown, var = "num_unknown", range = c(0, 6))
+)
+
+closeness_ame <- imap(mods_list, function(m, nm) {
+  avg_comparisons(m$fit, variables = setNames(list(m$range), m$var),
+                  by = "close_factor", re.form = NA)
+}) |>
+  imap_dfr(~ mutate(.x, Cultural_Variable = .y))
+
+# Assert row order before positional hypothesis (levels: Not Close, Somewhat Close, Close)
+stopifnot(all(table(closeness_ame$Cultural_Variable) == 3),
+          all(paste0(substr(closeness_ame$close_factor, 1, 1)) %in% c("N", "S", "C")))
+
+closeness_contrast <- imap(mods_list, function(m, nm) {
+  # Close - Not Close; by levels run Not Close (b1), Somewhat Close (b2), Close (b3)
+  h <- avg_comparisons(m$fit, variables = setNames(list(m$range), m$var),
+                       by = "close_factor", re.form = NA, hypothesis = "b3 - b1 = 0")
+  tibble(Cultural_Variable = nm, contrast = h$estimate, conf_low = h$conf.low,
+         conf_high = h$conf.high, p_value = h$p.value)
+}) |> list_rbind()
+
+tab_closeness <- closeness_ame |>
+  select(Cultural_Variable, close_factor, estimate, conf.low, conf.high, p.value) |>
+  left_join(closeness_contrast, by = "Cultural_Variable")
+
+# Manual talltblr (modelsummary cannot summarize a plain data.frame of estimates)
+fmt_p <- function(p) cut(p, c(-Inf, 0.001, 0.01, 0.05, 0.1, Inf),
+                         labels = c("***", "**", "*", "+", "")) |> as.character()
+fmt_ame <- function(est, p) sprintf("\\num{%.3f}%s", est, fmt_p(p))
+
+tab_lines <- c(
+  "\\begin{table}[htbp]",
+  "\\centering",
+  "\\begin{talltblr}[         %% tabularray outer open",
+  "caption={Average Marginal Effects by Subjective Closeness and Close--Not Close Contrast\\label{tbl-closeness-contrasts}},",
+  "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
+  "note{ }={Note: Effects are discrete changes (0 to observed maximum of the scale), sample-averaged by closeness level, with random effects integrated out. Contrasts are Close minus Not Close.},",
+  "]                     %% tabularray outer close",
+  "{                     %% tabularray inner open",
+  "width=\\linewidth,",
+  "colspec={X[3,l] X[1.4,c] X[1.4,c] X[1.4,c] X[2.2,c]},",
+  "hline{2}={1-5}{solid, black, 0.05em},",
+  "}                     %% tabularray inner close",
+  " & Close & Somewhat Close & Not Close & Close $-$ Not Close \\\\"
+)
+for (nm in names(mods_list)) {
+  r <- tab_closeness |> filter(Cultural_Variable == nm)
+  get_row <- function(lv) {
+    x <- r |> filter(close_factor == lv)
+    fmt_ame(x$estimate, x$p.value)
+  }
+  tab_lines <- c(tab_lines,
+    sprintf("%s & %s & %s & %s & %s \\\\",
+            nm, get_row("Close"), get_row("Somewhat Close"), get_row("Not Close"),
+            sprintf("\\num{%.3f}%s", r$contrast[1], ifelse(is.na(r$p_value[1]), "NA", fmt_p(r$p_value[1])))))
+}
+
+# Exact contrast values for the R2 number audit
+writeLines(c("Cultural Variable,contrast,conf_low,conf_high,p_value",
+             sprintf("%s,%.4f,%.4f,%.4f,%.4g", closeness_contrast$Cultural_Variable,
+                     closeness_contrast$contrast, closeness_contrast$conf_low,
+                     closeness_contrast$conf_high, closeness_contrast$p_value)),
+           here("logs", "closeness_contrast_values.csv"))
+
+tab_lines <- c(tab_lines, "\\end{talltblr}", "\\end{table}")
+writeLines(tab_lines, here("Tabs", "closeness_contrasts.tex"))
+
+# ------------------------------------------------------------------------------
+# Within-ego (ego fixed-effects) closeness moderation: AMEs by closeness level
+# from conditional logit models with matching x closeness interactions, using
+# the same uniroot fixed-effect approach as Figure 3. Confidence intervals on
+# the Close - Not Close contrast come from a Monte Carlo simulation over the
+# coefficient covariance matrix (betas redrawn; ego fixed effects re-solved for
+# each draw via Newton iterations).
+message("[4b/5] Within-ego closeness contrasts...")
+
+fe_int_specs <- list(
+  "Closed-Form Cultural Matching" = list(var = "num_match_closed", xmax = 6),
+  "Open-Ended Activity Matching" = list(var = "open_match_count", xmax = 5),
+  "Cultural Network Opacity" = list(var = "num_unknown", xmax = 6)
+)
+
+fe_rhs_base <- "~ common_alters_std + same_dorm + is_friend + race_homophily + freq_daily + alterfemale_factor + close_factor + duration_c + duration_sq_c + period"
+fe_vars_keep <- c("persisted", "close_factor", "duration_c", "duration_sq_c", "period",
+                  "common_alters_std", "same_dorm", "is_friend", "race_homophily", "freq_daily",
+                  "alterfemale_factor", "egoid")
+
+fe_int_fits <- map(fe_int_specs, function(s) {
+  survival::clogit(
+    as.formula(paste("persisted ~", s$var, "* close_factor +",
+                     substring(fe_rhs_base, 3), "+ strata(egoid)")),
+    data = df_period, method = "efron"
+  )
+})
+
+solve_alpha_vec <- function(eta_list, mi_vec, n_iter = 100) {
+  # Newton iterations for alpha_i solving sum_j plogis(alpha_i + eta_ij) = mi_i
+  alpha <- rep(0, length(eta_list))
+  for (k in seq_len(n_iter)) {
+    g <- mapply(function(e, a, m) sum(plogis(a + e)) - m, eta_list, alpha, mi_vec)
+    dg <- mapply(function(e, a) sum(plogis(a + e) * (1 - plogis(a + e))), eta_list, alpha)
+    step <- ifelse(dg > 0, g / dg, 0)
+    alpha <- alpha - pmin(pmax(step, -5), 5)
+    if (max(abs(g)) < 1e-8) break
+  }
+  alpha
+}
+
+fe_ame_by_level <- function(fit, var_name, x_max, data = df_period) {
+  cf <- coef(fit)
+  cc <- data |> dplyr::select(all_of(c(fe_vars_keep, var_name))) |>
+    filter(if_all(-egoid, ~ !is.na(.x)))
+  X <- model.matrix(as.formula(fe_rhs_base), data = cc)
+  is_var_col <- grepl(var_name, colnames(X))
+  x_vec <- cc[[var_name]]
+  mi_info <- cc |>
+    group_by(egoid) |> summarise(mi = first(sum(persisted[persisted %in% c(0, 1)])), .groups = "drop")
+  grp <- cc |> group_by(egoid) |> group_rows()
+  eta_by_ego <- split(seq_len(nrow(cc)), cc$egoid)
+  compute_ames <- function(b_vec) {
+    Xb <- X[, colnames(X) != "(Intercept)", drop = FALSE]
+    b0 <- b_vec[colnames(Xb)]
+    eta0 <- as.vector(Xb %*% b0)
+    b <- b_vec[[var_name]]
+    mi_vec <- sapply(eta_by_ego, function(idx) sum(cc$persisted[idx]))
+    eta_list <- eta_by_ego  # row indices per ego; eta0 is aligned to cc rows
+    keep <- mi_vec > 0 & mi_vec < lengths(eta_list)
+    alpha <- solve_alpha_vec(eta_list[keep], mi_vec[keep])
+    idx_keep <- unlist(eta_list[keep], use.names = FALSE)
+    alpha_rep <- rep(alpha, times = lengths(eta_list)[keep])
+    eta_other <- alpha_rep + eta0[idx_keep] - b * x_vec[idx_keep]
+    me <- plogis(eta_other + b * x_max) - plogis(eta_other)
+    lvl <- cc$close_factor[idx_keep]
+    c(nc = mean(me[lvl == "Not Close"]),
+      sc = mean(me[lvl == "Somewhat Close"]),
+      c = mean(me[lvl == "Close"]))
+  }
+  point <- compute_ames(cf)
+  set.seed(20261)
+  draws <- MASS::mvrnorm(500, cf, vcov(fit))
+  boot <- t(apply(draws, 1, compute_ames))
+  diff_point <- point["c"] - point["nc"]
+  diff_boot <- boot[, "c"] - boot[, "nc"]
+  tibble(
+    Cultural_Variable = var_name,
+    AME_Not_Close = unname(point["nc"]), AME_Somewhat = unname(point["sc"]), AME_Close = unname(point["c"]),
+    Contrast = unname(diff_point),
+    CI_Low = unname(quantile(diff_boot, 0.025)), CI_High = unname(quantile(diff_boot, 0.975)),
+    p_MC = unname(2 * pmin(mean(diff_boot >= 0), mean(diff_boot <= 0)))
+  )
+}
+
+fe_ame_table <- imap(fe_int_specs, function(s, nm) fe_ame_by_level(fe_int_fits[[nm]], s$var, s$xmax)) |>
+  list_rbind() |>
+  mutate(across(where(is.numeric), ~ round(.x, 4)))
+
+fe_ame_tex <- fe_ame_table |>
+  mutate(
+    AME_Not_Close = sprintf("%.3f", AME_Not_Close),
+    AME_Somewhat = sprintf("%.3f", AME_Somewhat),
+    AME_Close = sprintf("%.3f", AME_Close),
+    Contrast = sprintf("%.3f", Contrast),
+    CI = sprintf("[%.3f, %.3f]", CI_Low, CI_High),
+    p_MC = ifelse(p_MC < 0.001, "$<$0.001", sprintf("%.3f", p_MC))
+  )
+
+fe_lines <- c(
+  "\\begin{talltblr}[",
+  "caption={Within-Ego Average Marginal Effects by Subjective Closeness and Close--Not Close Contrast \\label{tbl-fe-closeness-contrasts}},",
+  "note{ }={Note: Estimates from ego fixed-effects (conditional logit) models with matching \\times closeness interactions. AMEs are discrete changes from 0 to the observed maximum of each measure, averaged over dyad-periods within each closeness category, with ego fixed effects solved to match each ego's tie-decay count. CIs and p-values for the Close--Not Close contrast come from a Monte Carlo simulation over the coefficient covariance matrix (500 draws; ego fixed effects re-solved per draw). $N$ = dyad-periods within egos exhibiting within-ego variation in tie decay.},",
+  "{                     %% tabularray inner open",
+  "colspec={Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]Q[m,c]}",
+  "}                     %% tabularray inner close",
+  " & Not Close & Somewhat Close & Close & Contrast (Close--Not Close) & 95% CI & $p$ \\",
+  apply(fe_ame_tex, 1, function(r) {
+    label <- c("num_match_closed" = "Closed-Form Cultural Matching",
+               "open_match_count" = "Open-Ended Activity Matching",
+               "num_unknown" = "Cultural Network Opacity")[r[["Cultural_Variable"]]]
+    paste0(label, " & ", r[["AME_Not_Close"]], " & ", r[["AME_Somewhat"]], " & ",
+           r[["AME_Close"]], " & ", r[["Contrast"]], " & ", r[["CI"]], " & ", r[["p_MC"]], " \\")
+  }),
+  "\\end{talltblr}"
+)
+writeLines(fe_lines, here("Tabs", "fe_closeness_contrasts.tex"))
+
+
+
 # ==============================================================================
 # SECTION 4: SENSITIVITY MODELS (TABLE 4) & FIGURE 3 (FE PREDICTIONS)
 # ==============================================================================
@@ -681,6 +996,8 @@ mod_fe <- clogit(
 # Table 4: Sensitivity Models (Absorbing First Decay and Ego Fixed-Effects)
 s_first <- summary(mod_first)$coefficients
 s_fe <- summary(mod_fe)$coefficients
+dump_coefs("absorbing_first_decay", mod_first)
+dump_coefs("within_ego_clogit", mod_fe)
 
 terms_fe <- c(
   "num_match_closed" = "Closed-Form Matches",
@@ -837,6 +1154,14 @@ curve_open <- get_counterfactual_me("open_match_count", 0:5, beta_fe["open_match
 
 curve_opac <- get_counterfactual_me("num_unknown", 0:6, beta_fe["num_unknown"], sqrt(vcov(mod_fe)["num_unknown", "num_unknown"])) %>%
   mutate(Predictor = "Cultural Network Opacity (0–6 Domains)")
+
+# Log curve endpoints (0 -> max) for the manuscript number audit
+curve_max <- bind_rows(curve_closed, curve_open, curve_opac) %>%
+  group_by(Predictor) %>%
+  summarise(max_change = last(marginal_effect) - first(marginal_effect), .groups = "drop")
+writeLines(c("Predictor,max_change",
+             sprintf("%s,%.4f", curve_max$Predictor, curve_max$max_change)),
+           here("logs", "fe_curve_endpoints.csv"))
 
 df_fe_me <- bind_rows(curve_closed, curve_open, curve_opac) %>%
   mutate(Predictor = factor(Predictor, levels = c(
@@ -1135,3 +1460,111 @@ dislike_lines <- c(
 writeLines(dislike_lines, here("Tabs", "dislike_models.tex"))
 
 message("All manuscript deliverables (Tabs/ and Plots/) generated successfully!")
+
+# ==============================================================================
+# SECTION 7: TIE-SEQUENCE COMBINATORICS (Section 3 prose numbers)
+# ==============================================================================
+message("[6/7] Tie-sequence combinatorics over all 8 waves...")
+
+nets_full <- readRDS("/home/omarlizardo/projects/NETWORKS/NetSense/Data/network_surveys_longitudinal_clean.rds")
+dyad_hist <- nets_full %>%
+  filter(!is.na(receiver)) %>%
+  mutate(
+    egoid = sub("\\.0+$", "", as.character(sender)),
+    alterid = sub("\\.0+$", "", as.character(receiver))
+  ) %>%
+  # universe: every ego-alter pair ever nominated (no kin/campus filters)
+  distinct(egoid, alterid, wave) %>%
+  mutate(pres = 1L) %>%
+  complete(nesting(egoid, alterid), wave = 1:8, fill = list(pres = 0L)) %>%
+  arrange(egoid, alterid, wave) %>%
+  group_by(egoid, alterid) %>%
+  summarise(seq = paste(pres, collapse = ""), .groups = "drop")
+
+seq_stats <- dyad_hist %>%
+  mutate(
+    ever = str_detect(seq, "1"),
+    contiguous = str_detect(seq, "^0*1+0*$"),
+    intermittent = ever & !contiguous
+  )
+n_dyads_hist <- nrow(seq_stats)
+n_configs <- n_distinct(seq_stats$seq)
+n_contig <- sum(seq_stats$contiguous)
+n_interm <- sum(seq_stats$intermittent)
+
+# First-spell vs recurrent share within the complete-case analytic sample
+m4_complete <- complete.cases(df_period[, c("persisted","num_match_closed","open_match_count",
+  "num_unknown","common_alters_std","close_factor","same_dorm","is_friend","freq_daily",
+  "race_homophily","female_factor","alterfemale_factor","duration_c","duration_sq_c","period")])
+cc_rows <- df_period[m4_complete, ]
+cc_ids <- cc_rows %>% semi_join(
+  df_period_spells %>% filter(is_first_spell) %>% select(egoid, alterid, wave),
+  by = c("egoid", "alterid", "wave"))
+n_cc_first <- nrow(cc_ids)
+n_cc <- nrow(cc_rows)
+
+writeLines(c(
+  "metric,value",
+  sprintf("dyads_with_history,%d", n_dyads_hist),
+  sprintf("possible_sequences_8waves,%d", 2^8),
+  sprintf("observed_sequences,%d", n_configs),
+  sprintf("contiguous_dyads,%d", n_contig),
+  sprintf("pct_contiguous,%.1f", 100 * n_contig / n_dyads_hist),
+  sprintf("intermittent_dyads,%d", n_interm),
+  sprintf("pct_intermittent,%.1f", 100 * n_interm / n_dyads_hist),
+  sprintf("complete_case_dyad_periods,%d", n_cc),
+  sprintf("complete_case_first_spell_rows,%d", n_cc_first),
+  sprintf("pct_first_spell,%.1f", 100 * n_cc_first / n_cc),
+  sprintf("complete_case_recurrent_rows,%d", n_cc - n_cc_first)
+), here("logs", "tie_sequences.csv"))
+message(sprintf("Sequences: %d observed of %d possible; contiguous %d/%d (%.1f%%); intermittent %d (%.1f%%); first-spell share of complete-case sample %.1f%% (%d of %d)",
+                n_configs, 2^8, n_contig, n_dyads_hist, 100*n_contig/n_dyads_hist,
+                n_interm, 100*n_interm/n_dyads_hist,
+                100*n_cc_first/n_cc, n_cc_first, n_cc))
+
+# ==============================================================================
+# SECTION 8: RETENTION / SURVIVORSHIP SENSITIVITY (R1 #7; Section 4.3 prose)
+# ==============================================================================
+message("[7/7] Retention / survivorship sensitivity models...")
+
+# "Waves completed" = ego submitted a nomination roster in that wave (the
+# network survey), matching the node-persistence diagnostic defined above.
+ego_resp <- nets_raw %>%
+  mutate(egoid = sub("\\.0+$", "", as.character(sender))) %>%
+  filter(!is.na(sender)) %>%
+  distinct(egoid, wave) %>%
+  semi_join(df_period %>% distinct(egoid), by = "egoid") %>%
+  group_by(egoid) %>%
+  summarise(last_wave = max(wave), n_waves = n(), .groups = "drop")
+
+# (a) Right-censor transitions beyond the ego's last survey response
+df_cens <- df_period %>%
+  left_join(ego_resp, by = "egoid") %>%
+  filter(wave + 1 <= last_wave) %>%
+  select(-last_wave, -n_waves)
+fit_ret_cens <- glmer(formula(mod_embed), data = df_cens,
+                      family = binomial, control = glmer_ctrl, nAGQ = 0)
+
+# (b) Egos with >= 4 response waves; (c) egos with >= 6 response waves
+df_ret4 <- df_period %>% left_join(ego_resp, by = "egoid") %>% filter(n_waves >= 4) %>% select(-last_wave, -n_waves)
+fit_ret4 <- glmer(formula(mod_embed), data = df_ret4,
+                  family = binomial, control = glmer_ctrl, nAGQ = 0)
+df_ret6 <- df_period %>% left_join(ego_resp, by = "egoid") %>% filter(n_waves >= 6) %>% select(-last_wave, -n_waves)
+fit_ret6 <- glmer(formula(mod_embed), data = df_ret6,
+                  family = binomial, control = glmer_ctrl, nAGQ = 0)
+
+dump_coefs("retention_right_censored", fit_ret_cens)
+dump_coefs("retention_4plus_waves", fit_ret4)
+dump_coefs("retention_6plus_waves", fit_ret6)
+message(sprintf("Retention Ns: censored %d; 4+ waves %d (%d egos); 6+ waves %d (%d egos)",
+                nobs(fit_ret_cens), nobs(fit_ret4), length(unique(model.frame(fit_ret4)$egoid)),
+                nobs(fit_ret6), length(unique(model.frame(fit_ret6)$egoid))))
+
+# Dump all fitted model coefficients for the number audit
+dump_coefs("wave_measured_embed", mod_embed_wave_measured)
+dump_coefs("cross_classified", fit_crossed)
+dump_coefs("dyad_clustered", fit_dyad)
+dump_coefs("no_alter_ego", fit_no_alter_ego)
+dump_coefs("dislikes_m2_positive_exact", mod_decomp1)
+dump_coefs("dislikes_m3_strong", mod_decomp2)
+dump_coefs_all()

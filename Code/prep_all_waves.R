@@ -19,7 +19,7 @@ df_alters <- nets %>%
     egoid, 
     alterid, 
     wave, 
-    closeness, 
+    close = closeness,
     duration_ = duration, 
     reltype,
     notredamerelation,
@@ -41,7 +41,6 @@ df_alters <- nets %>%
       freq_interaction %in% 7:9 ~ "Less often",
       TRUE ~ NA_character_
     ),
-    close = closeness,
     campustie = ifelse(notredamerelation %in% c(1,2,3,4,6) & wave < 6, 1, 
                 ifelse(notredamerelation %in% c(1,2,3,4,6) & wave >= 6, 1, 0)),
     kin = ifelse(reltype %in% c(7,8,9), 1, 0),
@@ -56,7 +55,10 @@ df_alters <- nets %>%
     altersports_ = altersports,
     altergames_ = altergames,
     alteroutdoor_ = alteroutdoor
-  )
+  ) %>%
+  # Deduplicate ego-alter-wave keys inherited from the raw survey
+  arrange(egoid, alterid, wave) %>%
+  distinct(egoid, alterid, wave, .keep_all = TRUE)
 
 # 3. Create "All Adjacent Waves" logic (t to t+1)
 df_t <- df_alters %>% filter(wave < 8)
@@ -166,9 +168,9 @@ df_final <- df_all_waves %>%
     
     num_match_closed = rowSums(across(starts_with("match_")), na.rm = TRUE),
     
-    # Opacity
-    num_unknown = coalesce((altermusic_ == 5) + (altermovies_ == 5) + (alterbooks_ == 5) + 
-                           (altersports_ == 5) + (altergames_ == 5) + (alteroutdoor_ == 5), 0),
+    # Opacity (sum over domains; never let one NA erase a real "Don't Know")
+    num_unknown = rowSums(across(c(altermusic_, altermovies_, alterbooks_,
+                                   altersports_, altergames_, alteroutdoor_)) == 5, na.rm = TRUE),
     
     # Open ended
     sameactivities1 = ifelse(is.na(sameactivities1), 0, sameactivities1),

@@ -1,14 +1,12 @@
 # Cultural Matching and the Persistence of Social Ties
 
-This repository contains the complete replication materials—data, code, and manuscript—for the paper **"Cultural Matching and the Persistence of Social Ties"** by Omar Lizardo.
+This repository contains the replication materials—data and code—for the paper **"Cultural Matching and the Persistence of Social Ties"** by Omar Lizardo. The manuscript, response memos, and peer-review materials are maintained separately (on Overleaf and locally) and are not part of this repository.
 
-This project examines how cultural matching (shared tastes in music, movies, books, sports, games, outdoor activities) predicts the persistence of social ties over time using longitudinal egocentric network data from the NetSense study. We introduce a discrete-time survival analysis framework to evaluate the main effects of cultural matching and cultural network opacity, alongside interactions with subjective tie closeness.
+The project examines how cultural matching (shared tastes in music, movies, books, sports, games, outdoor activities) predicts the persistence of social ties over time using longitudinal egocentric network data from the NetSense study. It introduces a discrete-time survival analysis framework to evaluate the main effects of cultural matching and cultural network opacity, alongside interactions with subjective tie closeness.
 
 ---
 
-## 📂 Repository Structure
-
-The project directory is structured as follows:
+## Repository Structure
 
 ```text
 ├── Code/
@@ -16,23 +14,17 @@ The project directory is structured as follows:
 │   ├── prep_all_waves.R            # Data preparation and structural embeddedness pipeline
 │   └── prep_race.R                 # Ego and alter race harmonizer
 ├── data/                           # Processed R datasets ready for modeling
-├── Plots/                          # Directory where analysis plots and marginal effects graphs are saved
-├── Tabs/                           # Directory where all reproduced regression tables and descriptive stats are saved
-├── manuscript-R1.tex               # Working Revision 1 LaTeX manuscript
-├── manuscript.tex                  # Original submission LaTeX manuscript
-├── manuscript_citations.bib        # BibTeX citations file
-├── renv.lock                       # renv lockfile for exact package versions
-└── AGENTS.md                       # Project history, style standards, and meta-documentation
+├── Plots/                          # Figures written by generate_deliverables.R
+├── Tabs/                           # Regression and descriptive tables written by generate_deliverables.R
+├── renv.lock                       # renv lockfile pinning exact package versions
+└── README.md
 ```
 
 ---
 
-## 🛠️ Prerequisites & Installation
+## Prerequisites & Installation
 
-To run the reproducibility workflow, you will need **R** (>= 4.2.0).
-
-### 1. Required R Packages
-Ensure you have the required R packages installed. You can restore the exact package versions used in this project using `renv` by running the following command in your R console:
+To run the replication workflow, you will need **R** (>= 4.2.0). Restore the exact package versions used in this project with `renv`:
 
 ```R
 renv::restore()
@@ -42,44 +34,31 @@ The primary dependencies include `tidyverse`, `lme4`, `survival`, `marginaleffec
 
 ---
 
-## 🚀 How to Reproduce the Findings
+## How to Reproduce the Findings
 
-1. **Clone the Repository**: Clone this repository to your local machine using git or download it as a ZIP file.
-2. **Open the Project**: Open the working directory in your editor (e.g., Positron or RStudio). This ensures paths are resolved correctly relative to the project root via the `here` package.
-3. **Install Dependencies**: Run `renv::restore()` to install the required packages.
-4. **Run the Computational Pipeline**:
-   * **Using the Command Line**:
-     ```bash
-     Rscript Code/generate_deliverables.R
-     ```
-   * **Using R**:
-     ```R
-     quarto::quarto_render("analysis.qmd")
-     ```
-   * *Note: The computational pipeline fits mixed-effects survival models and outputs tables and figures directly to the `Tabs/` and `Plots/` directories, which are then integrated into the final LaTeX manuscript.*
-5. **Compile the Manuscript**:
-   Compile the main LaTeX file using `latexmk` or your preferred LaTeX engine:
+1. **Clone the Repository**: Clone this repository to your local machine or download it as a ZIP file.
+2. **Open the Project**: Open the working directory in your editor (e.g., Positron or RStudio) so paths resolve relative to the project root via the `here` package.
+3. **Install Dependencies**: Run `renv::restore()`.
+4. **Run the Pipeline**:
    ```bash
-   pdflatex manuscript.tex
-   bibtex manuscript.aux
-   pdflatex manuscript.tex
-   pdflatex manuscript.tex
+   Rscript Code/generate_deliverables.R
    ```
+   The pipeline fits mixed-effects discrete-time survival models and writes tables and figures directly to the `Tabs/` and `Plots/` directories.
 
 ---
 
-## 🔍 Reproducibility Note: Supplementary Diagnostics
+## Reproducibility Note: Supplementary Diagnostics
 
-`Code/generate_deliverables.R` prints three supplementary figures to the console during the run that are cited in `response_to_reviewers.md`/`.tex` and `manuscript-R1.tex` but are not written to any file in `Tabs/`:
+`Code/generate_deliverables.R` prints three supplementary figures to the console during the run that are cited in the manuscript and response letter but are not written to any file in `Tabs/`:
 
 * **Node persistence / ego panel retention** (right after the analytic panel is built): unique egos in the full NetSense network-survey population, mean/median waves completed, and the shares completing ≥ 4 and ≥ 6 of the 8 waves. Requires `network_surveys_longitudinal_clean.rds`.
 * **Normalized closure ratio** (a second structural-embeddedness metric alongside the raw common-alters count reported in Table 1): mean, SD, and range.
 * **Structural embeddedness OR restricted to waves with a measured alter-alter matrix** (excludes Wave 6, when the acquaintance grid was not administered).
 
-These three figures previously existed only as hand-typed numbers with no corresponding code, having originated in an earlier exploratory `analysis.qmd` session. They are now recomputed from source on every pipeline run; check the console/log output of `Rscript Code/generate_deliverables.R` against the response letter if these figures ever need to be re-verified.
+These three figures are recomputed from source on every pipeline run; check the console/log output of `Rscript Code/generate_deliverables.R` against the manuscript if they need to be re-verified.
 
 ---
 
-## 📝 License & Citation
+## License & Citation
 
-If you use the materials or code in this repository, please cite the forthcoming paper or project repository appropriately.
+If you use the materials or code in this repository, please cite the forthcoming paper appropriately.
