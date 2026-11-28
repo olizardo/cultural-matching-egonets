@@ -55,6 +55,7 @@ df_period <- readRDS(here("data", "processed", "adjacent_waves.rds")) %>%
 
 dir.create(here("Tabs"), showWarnings = FALSE, recursive = TRUE)
 dir.create(here("Plots"), showWarnings = FALSE, recursive = TRUE)
+dir.create(here("logs"), showWarnings = FALSE, recursive = TRUE)
 
 # ------------------------------------------------------------------------------
 # DIAGNOSTIC: Node Persistence / Ego Survey Retention (Section 3.1, Response
@@ -716,7 +717,7 @@ fmt_p_int <- function(p) ifelse(is.na(p), "--",
 int_lines <- c(
   "\\begin{talltblr}[",
   "caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \\ref{fig-closeness-interactions}\\label{tbl-interaction-closeness}},",
-  "note{ }={Note: Mixed-effects logistic regressions of tie persistence on each cultural measure interacted with subjective closeness, with the full control set (structural embeddedness, residential proximity, friendship, race homophily, daily contact, gender composition, tie duration and its square, and wave transition fixed effects) and a random intercept for ego. Reference categories are not-close ties and zero matches (or zero unknown domains). Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are $\\hat{\\beta}$ with 95\\% CI in brackets. $N = 5{,}570$ dyad-periods.},",
+  "note{ }={Note: Mixed-effects logistic regressions of tie persistence on each cultural measure interacted with subjective closeness, with the full control set (structural embeddedness, residential proximity, friendship, race homophily, daily contact, gender composition, tie duration and its square, and wave transition fixed effects) and a random intercept for ego. Reference categories are not-close ties and zero matches (or zero unknown domains). Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are $\\hat{\\beta}$ with 95\\% CI in brackets ($^{*}p<0.05$). $N = 5{,}570$ dyad-periods.},",
   "{",
   "colspec={Q[l]Q[c]Q[c]Q[c]Q[c]Q[c]Q[c]},",
   "hline{2}={1-7}{solid},",

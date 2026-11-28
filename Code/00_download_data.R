@@ -10,6 +10,9 @@
 
 base_url <- "https://olizardo.github.io/NetSense-Codebook"
 
+# Large files (the network-survey CSV is ~33 MB) exceed the default 60 s limit.
+options(timeout = 600)
+
 # Files consumed by the prep and deliverables scripts, as relative paths on the
 # NetSense site. Both .csv and .rds are fetched where the pipeline uses each.
 files <- c(
