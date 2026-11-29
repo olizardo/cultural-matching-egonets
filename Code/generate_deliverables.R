@@ -382,7 +382,8 @@ if (file.exists(demo_rds_path)) {
 message("[3/5] Estimating main mixed-effects models and generating Figure 1...")
 
 glmer_ctrl <- glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 1e5))
-ctrl_vars <- "same_dorm + is_friend + race_homophily + freq_daily + female_factor + alterfemale_factor + close_factor + duration_c + duration_sq_c + period"
+# Structural embeddedness is a control in every main-effects model (Table 4).
+ctrl_vars <- "same_dorm + is_friend + race_homophily + freq_daily + female_factor + alterfemale_factor + close_factor + duration_c + duration_sq_c + common_alters_std + period"
 
 mod_closed <- glmer(
   as.formula(paste("persisted ~ num_match_closed +", ctrl_vars, "+ (1 | egoid)")),
@@ -403,11 +404,6 @@ mod_opac_base <- glmer(
 # before matching is partialled out, so its attenuation in mod_opac_base is visible.
 mod_opac_only <- glmer(
   as.formula(paste("persisted ~ num_unknown +", ctrl_vars, "+ (1 | egoid)")),
-  data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
-)
-
-mod_embed <- glmer(
-  as.formula(paste("persisted ~ num_match_closed + open_match_count + num_unknown + common_alters_std +", ctrl_vars, "+ (1 | egoid)")),
   data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
@@ -436,7 +432,7 @@ message(sprintf(
 ))
 
 mod_embed_wave_measured <- glmer(
-  as.formula(paste("persisted ~ num_match_closed + open_match_count + num_unknown + common_alters_std +", ctrl_vars, "+ (1 | egoid)")),
+  as.formula(paste("persisted ~ num_match_closed + open_match_count + num_unknown +", ctrl_vars, "+ (1 | egoid)")),
   data = filter(df_period, wave != 6), family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 s_embed_wm <- summary(mod_embed_wave_measured)$coefficients
@@ -475,7 +471,7 @@ get_coefs <- function(mod) {
   )
 }
 
-mods <- list(mod_closed, mod_open, mod_opac_only, mod_opac_base, mod_embed)
+mods <- list(mod_closed, mod_open, mod_opac_only, mod_opac_base)
 res_list <- map(mods, get_coefs)
 
 # Audit dump: exact coefficients/p-values for every glmer/clogit in the pipeline
@@ -508,7 +504,6 @@ dump_coefs("main_m1_closed", mod_closed)
 dump_coefs("main_m2_open", mod_open)
 dump_coefs("main_m3_opacity_only", mod_opac_only)
 dump_coefs("main_m4_matching_opacity", mod_opac_base)
-dump_coefs("main_m5_embed", mod_embed)
 
 terms_order <- c(
   "num_match_closed" = "Closed-Form Matches",
@@ -531,19 +526,19 @@ table_lines <- c(
   "\\begin{talltblr}[         %% tabularray outer open",
   "caption={Odds Ratios for Protection from Tie Decay (Main Effects Models)\\label{tbl-models}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
-  "note{ }={Note: All models control for ego and alter gender, non-linear tie duration, and baseline hazard variations across all 7 wave transitions (coefficients omitted for space). Random intercepts for egos are included.},",
+  "note{ }={Note: All models control for ego and alter gender, structural embeddedness, non-linear tie duration, and baseline hazard variations across all 7 wave transitions; the remaining control coefficients (residential proximity, friendship, race homophily, daily contact) are omitted for space. Random intercepts for egos are included.},",
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
-  "colspec={X[2.5,l] X[1,c] X[1,c] X[1,c] X[1,c] X[1.1,c]},",
+  "colspec={X[2.5,l] X[1,c] X[1,c] X[1,c] X[1.1,c]},",
   "row{odd}={rowsep=0.5pt},",
   "row{even}={rowsep=0.5pt},",
-  "hline{2}={1-6}{solid, black, 0.05em},",
-  paste0("hline{", 2 * length(terms_order) + 2, "}={1-6}{solid, black, 0.05em},"),
-  "hline{1}={1-6}{solid, black, 0.08em},",
-  paste0("hline{", 2 * length(terms_order) + 5, "}={1-6}{solid, black, 0.08em},"),
+  "hline{2}={1-5}{solid, black, 0.05em},",
+  paste0("hline{", 2 * length(terms_order) + 2, "}={1-5}{solid, black, 0.05em},"),
+  "hline{1}={1-5}{solid, black, 0.08em},",
+  paste0("hline{", 2 * length(terms_order) + 5, "}={1-5}{solid, black, 0.08em},"),
   "}                     %% tabularray inner close",
-  " & {Model 1\\\\Closed} & {Model 2\\\\+ Open} & {Model 3\\\\Opacity Only} & {Model 4\\\\+ Matches} & {Model 5\\\\+ Embed.} \\\\"
+  " & {Model 1\\\\Closed} & {Model 2\\\\+ Open} & {Model 3\\\\Opacity Only} & {Model 4\\\\+ Matches} \\\\"
 )
 
 for (t_name in names(terms_order)) {
@@ -570,30 +565,30 @@ bic_str  <- paste(c("BIC", map_chr(res_list, ~ sprintf("\\num{%.1f}", .x$bic[1])
 table_lines <- c(table_lines, nobs_str, aic_str, bic_str, "\\end{talltblr}", "\\end{table}")
 writeLines(table_lines, here("Tabs", "main_models.tex"))
 
-# Figure 1: Main Effects Marginal Probability Plot (Model 5)
+# Figure 1: Main Effects Marginal Probability Plot (Model 4, fully specified)
 comp_closed <- comparisons(
-  mod_embed,
+  mod_opac_base,
   variables = list(num_match_closed = range(df_period$num_match_closed, na.rm = TRUE)),
   newdata = datagrid(),
   re.form = NA
 ) %>% as_tibble() %>% mutate(Predictor = "Closed-Form Cultural Matching (0–6)")
 
 comp_open <- comparisons(
-  mod_embed,
+  mod_opac_base,
   variables = list(open_match_count = range(df_period$open_match_count, na.rm = TRUE)),
   newdata = datagrid(),
   re.form = NA
 ) %>% as_tibble() %>% mutate(Predictor = "Open-Ended Activity Matching (0–5)")
 
 comp_opacity <- comparisons(
-  mod_embed,
+  mod_opac_base,
   variables = list(num_unknown = range(df_period$num_unknown, na.rm = TRUE)),
   newdata = datagrid(),
   re.form = NA
 ) %>% as_tibble() %>% mutate(Predictor = "Cultural Network Opacity (0–6)")
 
 comp_embed_comp <- comparisons(
-  mod_embed,
+  mod_opac_base,
   variables = list(common_alters_std = c(0, 1)),
   newdata = datagrid(),
   re.form = NA
@@ -642,9 +637,10 @@ message("[4/5] Estimating closeness interactions and generating Figure 2...")
 
 ctrl_vars_int <- "common_alters_std + same_dorm + is_friend + race_homophily + freq_daily + female_factor * alterfemale_factor + duration_c + duration_sq_c + period"
 
-# Full control set (adds structural embeddedness to the base control block),
-# used by the Section 6 decomposition models so they are nested versions of mod_embed.
-ctrl_vars_full <- paste0("common_alters_std + ", ctrl_vars)
+# Full control set for the Section 6 decomposition models. ctrl_vars already
+# contains structural embeddedness, so the decomposition models are nested
+# versions of the fully specified main model (mod_opac_base).
+ctrl_vars_full <- ctrl_vars
 
 mod_close_int_closed <- glmer(
   as.formula(paste("persisted ~ num_match_closed * close_factor +", ctrl_vars_int, "+ (1 | egoid)")),
@@ -1234,7 +1230,7 @@ get_full_coefs <- function(mod, name) {
 }
 
 all_mod_coefs <- bind_rows(
-  get_full_coefs(mod_embed, "M1_Ego"),
+  get_full_coefs(mod_opac_base, "M1_Ego"),
   get_full_coefs(fit_crossed, "M2_Crossed"),
   get_full_coefs(fit_dyad, "M3_Dyad"),
   get_full_coefs(fit_no_alter_ego, "M4_Excl")
@@ -1262,7 +1258,7 @@ cc_lines <- c(
   "caption={Sensitivity Analysis: Cross-Classified Random Effects and Dyadic Clustering Models\\label{tbl-cross-classified}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
   sprintf("note{ }={Note: All models control for ego and alter gender identity, gender interaction, race homophily, structural embeddedness, and wave transition fixed effects. Model 1 is the primary hierarchical random-intercept model. Model 2 estimates crossed random intercepts for both egos and alters. Model 3 specifies random intercepts for egos and unique undirected dyads. Model 4 excludes the %d dyad-periods where alter is also a survey ego, within the complete-case modeled sample.},",
-          nobs(mod_embed) - nobs(fit_no_alter_ego)),
+          nobs(mod_opac_base) - nobs(fit_no_alter_ego)),
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
@@ -1302,9 +1298,9 @@ for (t in names(display_terms_cc)) {
 # Report the actual complete-case N used by each fitted model (nobs()), not the
 # raw pre-NA-drop row count of df_period_cc/df_no_alter_ego -- glmer silently
 # drops rows with missing covariates, so these can differ from nrow().
-n_obs <- sapply(list(mod_embed, fit_crossed, fit_dyad, fit_no_alter_ego), nobs)
-n_egos <- sapply(list(mod_embed, fit_crossed, fit_dyad, fit_no_alter_ego), function(mod) length(unique(model.frame(mod)$egoid)))
-var_ego_str <- sapply(list(mod_embed, fit_crossed, fit_dyad, fit_no_alter_ego), function(mod) {
+n_obs <- sapply(list(mod_opac_base, fit_crossed, fit_dyad, fit_no_alter_ego), nobs)
+n_egos <- sapply(list(mod_opac_base, fit_crossed, fit_dyad, fit_no_alter_ego), function(mod) length(unique(model.frame(mod)$egoid)))
+var_ego_str <- sapply(list(mod_opac_base, fit_crossed, fit_dyad, fit_no_alter_ego), function(mod) {
   vc <- as.data.frame(VarCorr(mod))
   sprintf("%.3f", vc$sdcor[vc$grp == "egoid"])
 })
@@ -1387,7 +1383,7 @@ mod_decomp3 <- glmer(
   data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
-s_agg <- summary(mod_embed)$coefficients
+s_agg <- summary(mod_opac_base)$coefficients
 s_d1 <- summary(mod_decomp1)$coefficients
 s_d2 <- summary(mod_decomp2)$coefficients
 s_d3 <- summary(mod_decomp3)$coefficients
@@ -1460,10 +1456,10 @@ for (t in names(dislike_terms)) {
 dislike_lines <- c(
   dislike_lines,
   sprintf("Ego Random Intercept SD ($\\sigma_u$) & \\num{%.3f} & \\num{%.3f} & \\num{%.3f} & \\num{%.3f} \\\\", 
-          as.data.frame(VarCorr(mod_embed))$sdcor[1], as.data.frame(VarCorr(mod_decomp1))$sdcor[1], as.data.frame(VarCorr(mod_decomp2))$sdcor[1], as.data.frame(VarCorr(mod_decomp3))$sdcor[1]),
-  sprintf("Dyad-Periods ($N$) & \\num{%d} & \\num{%d} & \\num{%d} & \\num{%d} \\\\", nobs(mod_embed), nobs(mod_decomp1), nobs(mod_decomp2), nobs(mod_decomp3)),
+          as.data.frame(VarCorr(mod_opac_base))$sdcor[1], as.data.frame(VarCorr(mod_decomp1))$sdcor[1], as.data.frame(VarCorr(mod_decomp2))$sdcor[1], as.data.frame(VarCorr(mod_decomp3))$sdcor[1]),
+  sprintf("Dyad-Periods ($N$) & \\num{%d} & \\num{%d} & \\num{%d} & \\num{%d} \\\\", nobs(mod_opac_base), nobs(mod_decomp1), nobs(mod_decomp2), nobs(mod_decomp3)),
   sprintf("Unique Egos & \\num{%d} & \\num{%d} & \\num{%d} & \\num{%d} \\\\",
-          length(unique(model.frame(mod_embed)$egoid)), length(unique(model.frame(mod_decomp1)$egoid)), length(unique(model.frame(mod_decomp2)$egoid)), length(unique(model.frame(mod_decomp3)$egoid))),
+          length(unique(model.frame(mod_opac_base)$egoid)), length(unique(model.frame(mod_decomp1)$egoid)), length(unique(model.frame(mod_decomp2)$egoid)), length(unique(model.frame(mod_decomp3)$egoid))),
   "\\end{talltblr}",
   "\\end{table}"
 )
@@ -1553,15 +1549,15 @@ df_cens <- df_period %>%
   left_join(ego_resp, by = "egoid") %>%
   filter(wave + 1 <= last_wave) %>%
   select(-last_wave, -n_waves)
-fit_ret_cens <- glmer(formula(mod_embed), data = df_cens,
+fit_ret_cens <- glmer(formula(mod_opac_base), data = df_cens,
                       family = binomial, control = glmer_ctrl, nAGQ = 0)
 
 # (b) Egos with >= 4 response waves; (c) egos with >= 6 response waves
 df_ret4 <- df_period %>% left_join(ego_resp, by = "egoid") %>% filter(n_waves >= 4) %>% select(-last_wave, -n_waves)
-fit_ret4 <- glmer(formula(mod_embed), data = df_ret4,
+fit_ret4 <- glmer(formula(mod_opac_base), data = df_ret4,
                   family = binomial, control = glmer_ctrl, nAGQ = 0)
 df_ret6 <- df_period %>% left_join(ego_resp, by = "egoid") %>% filter(n_waves >= 6) %>% select(-last_wave, -n_waves)
-fit_ret6 <- glmer(formula(mod_embed), data = df_ret6,
+fit_ret6 <- glmer(formula(mod_opac_base), data = df_ret6,
                   family = binomial, control = glmer_ctrl, nAGQ = 0)
 
 dump_coefs("retention_right_censored", fit_ret_cens)
