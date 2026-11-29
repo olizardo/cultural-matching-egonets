@@ -4,7 +4,7 @@
 \begin{talltblr}[         %% tabularray outer open
 caption={Sensitivity Analysis: Decomposing Shared Positive Interests versus Shared Disinterest\label{tbl-dislikes}},
 note{}={+ p \num{< 0.1}, * p \num{< 0.05}, ** p \num{< 0.01}, *** p \num{< 0.001}},
-note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = 5,321$ dyad-periods across 180 egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego rating both self and alter as ``Very much''). Model 4 enters cultural network opacity and known cultural mismatch (domains where one party is ``Very interested'' and the other ``Not at all,'' in either direction) together, with no matching terms, so the two cognitive-access constructs are estimated side by side and the mismatch coefficient is not a residual of known matches. All alter ratings are ego-reported perceptions, not direct alter self-reports.},
+note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = 5,321$ dyad-periods across 180 egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego reporting ``Very much'' interest and reporting that the alter shares it). Model 4 enters cultural network opacity and known cultural mismatch (domains where ego reports ``Very interested'' interest and reports that the alter is ``Not at all'' interested, in either direction) together, with no matching terms, so the two cognitive-access constructs are estimated side by side and the mismatch coefficient is not a residual of known matches. All alter ratings are ego-reported perceptions, not direct alter self-reports. Control coefficients other than structural embeddedness and subjective closeness are omitted for space.},
 ]                     %% tabularray outer close
 {                     %% tabularray inner open
 width=\linewidth,
@@ -12,9 +12,9 @@ colspec={X[2.3,l] X[1.2,c] X[1.2,c] X[1.2,c] X[1.2,c]},
 row{odd}={rowsep=0.2pt},
 row{even}={rowsep=0.2pt},
 hline{2}={1-5}{solid, black, 0.05em},
-hline{32}={1-5}{solid, black, 0.05em},
+hline{22}={1-5}{solid, black, 0.05em},
 hline{1}={1-5}{solid, black, 0.08em},
-hline{35}={1-5}{solid, black, 0.08em},
+hline{25}={1-5}{solid, black, 0.08em},
 column{1}={}{halign=l},
 column{2-5}={}{halign=c},
 }                     %% tabularray inner close
@@ -39,16 +39,6 @@ Subjective Closeness: Somewhat & \num{1.359}* & \num{1.360}* & \num{1.351}* & \n
  & (\num{0.143}) & (\num{0.143}) & (\num{0.143}) & (\num{0.143}) \\
 Subjective Closeness: Close & \num{2.126}*** & \num{2.127}*** & \num{2.088}*** & \num{2.269}*** \\
  & (\num{0.155}) & (\num{0.155}) & (\num{0.155}) & (\num{0.153}) \\
-Roommate/Dormmate & \num{0.786} & \num{0.783} & \num{0.781} & \num{0.800} \\
- & (\num{0.250}) & (\num{0.250}) & (\num{0.250}) & (\num{0.249}) \\
-Friend & \num{0.710} & \num{0.708} & \num{0.711} & \num{0.728} \\
- & (\num{0.249}) & (\num{0.249}) & (\num{0.249}) & (\num{0.249}) \\
-Frequency: Daily (vs Weekly) & \num{1.081} & \num{1.078} & \num{1.081} & \num{1.087} \\
- & (\num{0.132}) & (\num{0.132}) & (\num{0.132}) & (\num{0.132}) \\
-Tie Duration (Scaled) & \num{0.731} & \num{0.727} & \num{0.723} & \num{0.746} \\
- & (\num{0.232}) & (\num{0.233}) & (\num{0.233}) & (\num{0.232}) \\
-Tie Duration Sq (Scaled) & \num{1.358} & \num{1.364} & \num{1.373} & \num{1.317} \\
- & (\num{0.248}) & (\num{0.248}) & (\num{0.248}) & (\num{0.247}) \\
 Ego Random Intercept SD ($\sigma_u$) & \num{0.615} & \num{0.613} & \num{0.614} & \num{0.612} \\
 Dyad-Periods ($N$) & \num{5321} & \num{5321} & \num{5321} & \num{5321} \\
 Unique Egos & \num{180} & \num{180} & \num{180} & \num{180} \\

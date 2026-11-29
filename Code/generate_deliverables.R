@@ -1398,12 +1398,7 @@ dislike_terms <- c(
   "num_unknown" = "Cultural Network Opacity",
   "common_alters_std" = "Structural Embeddedness (Common Alters)",
   "close_factorSomewhat Close" = "Subjective Closeness: Somewhat",
-  "close_factorClose" = "Subjective Closeness: Close",
-  "same_dorm" = "Roommate/Dormmate",
-  "is_friend" = "Friend",
-  "freq_daily" = "Frequency: Daily (vs Weekly)",
-  "duration_c" = "Tie Duration (Scaled)",
-  "duration_sq_c" = "Tie Duration Sq (Scaled)"
+  "close_factorClose" = "Subjective Closeness: Close"
 )
 
 dislike_lines <- c(
@@ -1413,7 +1408,7 @@ dislike_lines <- c(
   "\\begin{talltblr}[         %% tabularray outer open",
   "caption={Sensitivity Analysis: Decomposing Shared Positive Interests versus Shared Disinterest\\label{tbl-dislikes}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
-  sprintf("note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = %s$ dyad-periods across %d egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego rating both self and alter as ``Very much''). Model 4 enters cultural network opacity and known cultural mismatch (domains where one party is ``Very interested'' and the other ``Not at all,'' in either direction) together, with no matching terms, so the two cognitive-access constructs are estimated side by side and the mismatch coefficient is not a residual of known matches. All alter ratings are ego-reported perceptions, not direct alter self-reports.},",
+  sprintf("note{ }={Note: All models include controls for ego and alter gender identity, gender interaction, race homophily, wave transition fixed effects, and ego random intercepts ($N = %s$ dyad-periods across %d egos). Model 1 is the primary aggregated matching model. Model 2 decomposes closed-form matching into exact positive interest matches and shared disinterest. Model 3 isolates strong positive matches (ego reporting ``Very much'' interest and reporting that the alter shares it). Model 4 enters cultural network opacity and known cultural mismatch (domains where ego reports ``Very interested'' interest and reports that the alter is ``Not at all'' interested, in either direction) together, with no matching terms, so the two cognitive-access constructs are estimated side by side and the mismatch coefficient is not a residual of known matches. All alter ratings are ego-reported perceptions, not direct alter self-reports. Control coefficients other than structural embeddedness and subjective closeness are omitted for space.},",
           format(nobs(mod_decomp1), big.mark = ","), length(unique(model.frame(mod_decomp1)$egoid))),
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
