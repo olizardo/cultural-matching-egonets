@@ -3,7 +3,7 @@
 \begin{talltblr}[         %% tabularray outer open
 caption={Sensitivity Models: Absorbing First Decay and Ego Fixed-Effects\label{tbl-robustness-models}},
 note{}={+ p \num{< 0.1}, * p \num{< 0.05}, ** p \num{< 0.01}, *** p \num{< 0.001}},
-note{ }={Note: Model 1 restricts follow-up strictly to the initial continuous tie spell until first tie decay or censoring, excluding all subsequent recurrent/rekindled spells. Model 2 stratifies the likelihood by ego (conditional logit), isolating within-ego variation. Both models adjust for alter gender and wave transition fixed effects; Model 1 also includes ego gender and an ego random intercept.},
+note{ }={Note: Model 1 restricts follow-up strictly to the initial continuous tie spell until first tie decay or censoring, excluding all subsequent recurrent/rekindled spells. Model 2 stratifies the likelihood by ego (conditional logit), isolating within-ego variation; its N counts the 5,252 dyad-periods in informative strata (152 egos with within-ego variation in the outcome), since strata without variation contribute no likelihood. Both models adjust for alter gender and wave transition fixed effects; Model 1 also includes ego gender and an ego random intercept.},
 ]                     %% tabularray outer close
 {                     %% tabularray inner open
 width=\linewidth,
@@ -42,7 +42,7 @@ Tie Duration (Scaled) & \num{0.745} & \num{0.817} \\
  & (\num{0.184}) & (\num{0.146}) \\
 Tie Duration Sq (Scaled) & \num{1.335} & \num{1.208} \\
  & (\num{0.355}) & (\num{0.221}) \\
-Num.Obs. & \num{4516} & \num{1633} \\
+Num.Obs. & \num{4516} & \num{5252} \\
 AIC & \num{4199.9} & \num{10615.1} \\
 BIC & \num{4341.0} & \num{10723.0} \\
 \end{talltblr}

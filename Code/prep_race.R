@@ -1,3 +1,12 @@
+# ==============================================================================
+# Script: Code/prep_race.R
+# Purpose: Harmonize ego and alter race into five categories (White, Black,
+#          Asian, Hispanic, Other) and save lookup tables to data/processed/
+#          for use by generate_deliverables.R (race_homophily control).
+# Inputs:  raw NetSense surveys (data/raw/ if present, else the local NetSense
+#          checkout -- same fallback as prep_all_waves.R).
+# Outputs: data/processed/ego_race.rds, data/processed/alter_race.rds
+# ==============================================================================
 library(dplyr)
 library(readr)
 library(here)
@@ -23,6 +32,9 @@ ego_race_lookup <- dem_csv %>%
     )
   ) %>% select(sender, ego_race)
 
+# Alter race is recorded as numeric codes on the alter items of the network
+# survey (1 = White, 2 = Black, 4 = Asian, 5-8 = Hispanic origin categories;
+# everything else falls to "Other").
 race_cols <- grep("^race", colnames(net_csv), value=TRUE)
 alter_race_lookup <- net_csv %>%
   select(receiver, all_of(race_cols)) %>%
@@ -40,5 +52,5 @@ alter_race_lookup <- net_csv %>%
     )
   ) %>% select(receiver, alter_race)
 
-saveRDS(ego_race_lookup, "data/processed/ego_race.rds")
-saveRDS(alter_race_lookup, "data/processed/alter_race.rds")
+saveRDS(ego_race_lookup, here("data", "processed", "ego_race.rds"))
+saveRDS(alter_race_lookup, here("data", "processed", "alter_race.rds"))

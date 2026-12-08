@@ -1,3 +1,14 @@
+# ==============================================================================
+# Script: Code/prep_all_waves.R
+# Purpose: Build the adjacent-wave analytic panel (data/processed/
+#          adjacent_waves.rds): one row per ego-alter-wave for waves 1-7 with
+#          the tie-persistence outcome for wave t -> t+1, cultural taste items
+#          (ego and alter), tie covariates, and structural embeddedness
+#          (common alters) from the perceived alter-alter network.
+# Inputs:  raw NetSense files (data/raw/ if present, else the local NetSense
+#          checkout).
+# Outputs: data/processed/adjacent_waves.rds
+# ==============================================================================
 library(tidyverse)
 library(here)
 
@@ -35,8 +46,8 @@ df_alters <- nets %>%
   ) %>%
   filter(!is.na(alterid)) %>%
   mutate(
-    # Keep original freq_interaction from wide data instead of coalescing which destroys it
-    # freq_interaction = coalesce(freqlastyear, freqlast3months),
+    # freq_interaction: raw contact-frequency item (1-2 daily, 3-4 weekly,
+    # 5-6 monthly, 7-9 less often)
     freq_factor = case_when(
       freq_interaction %in% 1:2 ~ "Daily",
       freq_interaction %in% 3:4 ~ "Weekly",
@@ -44,8 +55,11 @@ df_alters <- nets %>%
       freq_interaction %in% 7:9 ~ "Less often",
       TRUE ~ NA_character_
     ),
-    campustie = ifelse(notredamerelation %in% c(1,2,3,4,6) & wave < 6, 1, 
-                ifelse(notredamerelation %in% c(1,2,3,4,6) & wave >= 6, 1, 0)),
+    # Campus tie: alter first met in the college context (notredamerelation
+    # codes 1-4 and 6; the historical wave-conditional form reduced to the
+    # same set at every wave, so it is written as a single indicator).
+    campustie = as.numeric(notredamerelation %in% c(1,2,3,4,6)),
+    # Kin tie (reltype 7-9); reltype 3-4 = roommate/dormmate, 6 = friend
     kin = ifelse(reltype %in% c(7,8,9), 1, 0),
     alterfemale = ifelse(alter_gender == 2, 1, 0)
   ) %>%

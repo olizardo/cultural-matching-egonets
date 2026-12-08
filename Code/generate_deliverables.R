@@ -329,11 +329,13 @@ if (file.exists(demo_rds_path)) {
     )
   
   alter_stab_list <- list()
+  n_alter_valid <- integer(0)  # valid rating pairs per domain, for the table note
   for (domain_name in c("Sports", "Books", "Outdoor", "Movies", "Games", "Music")) {
     d_lower <- tolower(domain_name)
     v_t <- alter_t_t1[[paste0("alter", d_lower, "_")]]
     v_t1 <- alter_t_t1[[paste0("t1_alter", d_lower)]]
     valid <- !is.na(v_t) & !is.na(v_t1) & v_t < 5 & v_t1 < 5
+    n_alter_valid[domain_name] <- sum(valid)
     r_alt <- cor(v_t[valid], v_t1[valid])
     exact_alt <- mean(v_t[valid] == v_t1[valid]) * 100
     within1_alt <- mean(abs(v_t[valid] - v_t1[valid]) <= 1) * 100
@@ -352,7 +354,8 @@ if (file.exists(demo_rds_path)) {
     "\\centering",
     "\\begin{talltblr}[         %% tabularray outer open",
     "caption={Longitudinal Stability and Test-Retest Consistency of Cultural Tastes across Waves\\label{tbl-taste-stability}},",
-    "note{a}={ICC (Intraclass Correlation Coefficient) estimated from two-level random intercept models decomposing between-ego versus within-ego variance across Waves 1--3. $r_{\\text{adj}}$, Exact, and $\\pm 1$ report mean adjacent wave-to-wave test-retest correlations and agreement percentages. $r_{\\text{W1}\\to\\text{W3}}$ reports multi-year stability across a 1.5-year span. Alter stability metrics are computed across consecutive waves for persisting dyads ($N = 2,546$).}",
+    sprintf("note{a}={ICC (Intraclass Correlation Coefficient) estimated from two-level random intercept models decomposing between-ego versus within-ego variance across Waves 1--3. $r_{\\text{adj}}$, Exact, and $\\pm 1$ report mean adjacent wave-to-wave test-retest correlations and agreement percentages. $r_{\\text{W1}\\to\\text{W3}}$ reports multi-year stability across a 1.5-year span. Alter stability metrics are computed across consecutive waves for persisting dyads ($N = %s$ persisting dyad-waves; complete ego-alter rating pairs per domain range from %d to %d).}",
+            format(nrow(alter_t_t1), big.mark = ","), min(n_alter_valid), max(n_alter_valid)),
     "]                     %% tabularray outer close",
     "{                     %% tabularray inner open",
     "colspec={Q[l,1.8cm]Q[r,1.1cm]Q[r,1.2cm]Q[r,1.2cm]Q[r,1.2cm]Q[r,1.4cm]Q[r,1.2cm]Q[r,1.2cm]},",
@@ -490,7 +493,9 @@ dump_coefs <- function(model_name, mod) {
       model = model_name, term = rownames(s),
       est = s[, est_col], se = s[, se_col],
       or = exp(s[, est_col]), or_se = exp(s[, est_col]) * s[, se_col],
-      pval = s[, p_col], stars = "", nobs = nobs(mod),
+      pval = s[, p_col], stars = "",
+      # nobs() on a clogit/coxph fit returns the event count, not the sample size
+      nobs = nrow(model.frame(mod)),
       aic = tryCatch(AIC(mod), error = function(e) NA_real_),
       bic = tryCatch(BIC(mod), error = function(e) NA_real_)
     )
@@ -818,7 +823,8 @@ int_lines <- c(
   "\\begin{talltblr}[         %% tabularray outer open",
   "caption={Coefficient-Scale Estimates for the Subjective Closeness Interaction Models Behind Figure \\ref{fig-closeness-interactions}\\label{tbl-interaction-closeness}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
-  "note{ }={Note: All models control for ego and alter gender, structural embeddedness, residential proximity, friendship, race homophily, daily contact, non-linear tie duration, and baseline hazard variations across all 7 wave transitions (coefficients omitted for space). Random intercepts for egos are included. Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are logit-scale $\\hat{\\beta}$ with standard errors in parentheses. $N = 5{,}570$ dyad-periods.},",
+  sprintf("note{ }={Note: All models control for ego and alter gender, structural embeddedness, residential proximity, friendship, race homophily, daily contact, non-linear tie duration, and baseline hazard variations across all 7 wave transitions (coefficients omitted for space). Random intercepts for egos are included. Product-term coefficients are conditional on the logit link and are not tests of interaction on the probability scale; see Table \\ref{tbl-closeness-contrasts} for average marginal effects and the Close--Not Close contrast. Entries are logit-scale $\\hat{\\beta}$ with standard errors in parentheses. $N = %s$ dyad-periods.},",
+          format(nobs(mod_close_int_closed), big.mark = ",")),
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
@@ -979,6 +985,18 @@ mod_fe <- clogit(
   method = "efron"
 )
 
+# Effective N for the clogit: rows in informative strata (egos with within-ego
+# variation in the outcome). NB: nobs() and $nevent on a clogit/coxph fit both
+# return the count of event rows (persisted ties), NOT the sample size, so the
+# informative count is computed directly from the model frame.
+mf_fe <- model.frame(mod_fe)
+fe_strata <- mf_fe[["strata(egoid)"]]
+fe_status <- mf_fe[[1]][, ncol(mf_fe[[1]])]  # Cox event indicator = tie persisted
+fe_informative <- tapply(fe_status, fe_strata, function(x) { s <- sum(x); s > 0 && s < length(x) })
+n_fe_informative <- sum(fe_strata %in% names(fe_informative)[fe_informative])
+n_fe_egos <- sum(fe_informative)
+stopifnot(n_fe_informative > 0, n_fe_egos > 0)
+
 # Table 4: Sensitivity Models (Absorbing First Decay and Ego Fixed-Effects)
 s_first <- summary(mod_first)$coefficients
 s_fe <- summary(mod_fe)$coefficients
@@ -1006,7 +1024,8 @@ rob_lines <- c(
   "\\begin{talltblr}[         %% tabularray outer open",
   "caption={Sensitivity Models: Absorbing First Decay and Ego Fixed-Effects\\label{tbl-robustness-models}},",
   "note{}={+ p \\num{< 0.1}, * p \\num{< 0.05}, ** p \\num{< 0.01}, *** p \\num{< 0.001}},",
-  "note{ }={Note: Model 1 restricts follow-up strictly to the initial continuous tie spell until first tie decay or censoring, excluding all subsequent recurrent/rekindled spells. Model 2 stratifies the likelihood by ego (conditional logit), isolating within-ego variation. Both models adjust for alter gender and wave transition fixed effects; Model 1 also includes ego gender and an ego random intercept.},",
+  sprintf("note{ }={Note: Model 1 restricts follow-up strictly to the initial continuous tie spell until first tie decay or censoring, excluding all subsequent recurrent/rekindled spells. Model 2 stratifies the likelihood by ego (conditional logit), isolating within-ego variation; its N counts the %s dyad-periods in informative strata (%d egos with within-ego variation in the outcome), since strata without variation contribute no likelihood. Both models adjust for alter gender and wave transition fixed effects; Model 1 also includes ego gender and an ego random intercept.},",
+          format(n_fe_informative, big.mark = ","), n_fe_egos),
   "]                     %% tabularray outer close",
   "{                     %% tabularray inner open",
   "width=\\linewidth,",
@@ -1070,7 +1089,7 @@ for (t_name in names(terms_fe)) {
 
 rob_lines <- c(
   rob_lines,
-  sprintf("Num.Obs. & \\num{%d} & \\num{%d} \\\\", nobs(mod_first), mod_fe$nevent),
+  sprintf("Num.Obs. & \\num{%d} & \\num{%d} \\\\", nobs(mod_first), n_fe_informative),
   sprintf("AIC & \\num{%.1f} & \\num{%.1f} \\\\", AIC(mod_first), AIC(mod_fe)),
   sprintf("BIC & \\num{%.1f} & \\num{%.1f} \\\\", BIC(mod_first), BIC(mod_fe)),
   "\\end{talltblr}",
