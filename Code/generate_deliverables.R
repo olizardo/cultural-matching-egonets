@@ -27,31 +27,14 @@ ego_race <- readRDS(here("data", "processed", "ego_race.rds")) %>%
 alter_race <- readRDS(here("data", "processed", "alter_race.rds")) %>% 
   mutate(receiver = as.character(receiver))
 
-df_period <- readRDS(here("data", "processed", "adjacent_waves.rds")) %>%
-  filter(kin == 0, campustie == 1, !is.na(alterid)) %>%
-  left_join(ego_race, by = c("egoid" = "sender")) %>%
-  left_join(alter_race, by = c("alterid" = "receiver")) %>%
-  mutate(
-    period = factor(period),
-    persisted = as.numeric(tie_persist > 0),
-    female_factor = factor(female, levels = c(0, 1), labels = c("Men", "Women")),
-    alterfemale_factor = factor(alterfemale, levels = c(0, 1), labels = c("Men", "Women")),
-    close_factor = factor(ifelse(close == 4, 3, close), levels = c(3, 2, 1), labels = c("Not Close", "Somewhat Close", "Close")),
-    same_dorm = as.numeric(reltype == 3 | reltype == 4),
-    is_friend = as.numeric(reltype == 6),
-    race_homophily = case_when(
-      is.na(ego_race) | is.na(alter_race) ~ "Unknown",
-      ego_race == alter_race ~ "Homophilous",
-      TRUE ~ "Heterophilous"
-    ),
-    race_homophily = factor(race_homophily, levels = c("Heterophilous", "Homophilous", "Unknown")),
-    freq_daily = if_else(is.na(freq_factor), NA_real_, if_else(freq_factor == "Daily", 1, 0)),
-    duration_c = scale(duration_)[, 1],
-    duration_sq_c = scale(duration_^2)[, 1],
-    common_alters_std = if_else(wave == 6 | is.na(common_alters), 0, 
-                                (common_alters - mean(common_alters[wave != 6], na.rm = TRUE)) / sd(common_alters[wave != 6], na.rm = TRUE))
-  ) %>%
-  filter(!is.na(same_dorm), !is.na(freq_daily))
+# Shared analytic-sample construction (single definition; also used by
+# Code/uncertainty_check.R so the sample definitions cannot drift).
+source(here("Code", "analytic_sample.R"))
+
+df_period <- prep_analytic_sample(
+  readRDS(here("data", "processed", "adjacent_waves.rds")),
+  ego_race, alter_race
+)
 
 dir.create(here("Tabs"), showWarnings = FALSE, recursive = TRUE)
 dir.create(here("Plots"), showWarnings = FALSE, recursive = TRUE)
@@ -95,11 +78,12 @@ if (file.exists(nets_rds_path)) {
 message("[2/5] Generating descriptive tables (Tabs/desc_cont.tex, Tabs/desc_cat.tex)...")
 
 # Table 1: Continuous Variables
-# Derive every matching/mismatch variant used downstream so Table 1 reports them all.
-# (Same per-domain logic as the Table 8 decomposition in Section 6; computed here on
-# df_period so the descriptives precede the models.)
-df_period <- df_period %>%
-  mutate(
+# Per-domain decomposition of closed-form matching into shared positive interests
+# (exact), strong interests, shared disinterest, and known mismatch. Computed ONCE
+# here on df_period; the Section 6 dislikes models reuse these columns, so the two
+# cannot drift.
+add_cultural_decomposition <- function(df) {
+  df %>% mutate(
     pos_like_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & ((egomusic_ == 1 & altermusic_ == 1) | (egomusic_ == 2 & altermusic_ == 2))),
     pos_like_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & ((egomovies_ == 1 & altermovies_ == 1) | (egomovies_ == 2 & altermovies_ == 2))),
     pos_like_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & ((egobooks_ == 1 & alterbooks_ == 1) | (egobooks_ == 2 & alterbooks_ == 2))),
@@ -129,6 +113,8 @@ df_period <- df_period %>%
     mismatch_outdoor = as.numeric((egooutdoor_ == 1 & alteroutdoor_ == 3) | (egooutdoor_ == 3 & alteroutdoor_ == 1)),
     num_mismatch = rowSums(cbind(mismatch_music, mismatch_movies, mismatch_books, mismatch_sports, mismatch_games, mismatch_outdoor), na.rm = TRUE)
   )
+}
+df_period <- add_cultural_decomposition(df_period)
 
 cont_vars <- list(
   "Closed-Form Cultural Matching" = df_period$num_match_closed,
@@ -1343,55 +1329,18 @@ writeLines(cc_lines, here("Tabs", "cross_classified_models.tex"))
 # ==============================================================================
 message("      Estimating shared likes vs. dislikes models (Tabs/dislike_models.tex)...")
 
-df_decomposed <- df_period %>%
-  mutate(
-    # Exact positive likes (both 1 or both 2)
-    pos_like_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & ((egomusic_ == 1 & altermusic_ == 1) | (egomusic_ == 2 & altermusic_ == 2))),
-    pos_like_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & ((egomovies_ == 1 & altermovies_ == 1) | (egomovies_ == 2 & altermovies_ == 2))),
-    pos_like_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & ((egobooks_ == 1 & alterbooks_ == 1) | (egobooks_ == 2 & alterbooks_ == 2))),
-    pos_like_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & ((egosports_ == 1 & altersports_ == 1) | (egosports_ == 2 & altersports_ == 2))),
-    pos_like_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & ((egogames_ == 1 & altergames_ == 1) | (egogames_ == 2 & altergames_ == 2))),
-    pos_like_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & ((egooutdoor_ == 1 & alteroutdoor_ == 1) | (egooutdoor_ == 2 & alteroutdoor_ == 2))),
-    shared_pos_likes_exact = pos_like_music + pos_like_movies + pos_like_books + pos_like_sports + pos_like_games + pos_like_outdoor,
-    
-    # Strong high likes (both 1: Very interested)
-    high_like_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & egomusic_ == 1 & altermusic_ == 1),
-    high_like_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & egomovies_ == 1 & altermovies_ == 1),
-    high_like_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & egobooks_ == 1 & alterbooks_ == 1),
-    high_like_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & egosports_ == 1 & altersports_ == 1),
-    high_like_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & egogames_ == 1 & altergames_ == 1),
-    high_like_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ == 1 & alteroutdoor_ == 1),
-    shared_high_likes = high_like_music + high_like_movies + high_like_books + high_like_sports + high_like_games + high_like_outdoor,
-    
-    # Shared dislikes / disinterest (ego 3 and alter 3 or 4)
-    dislike_music = as.numeric(!is.na(egomusic_) & !is.na(altermusic_) & egomusic_ == 3 & altermusic_ %in% 3:4),
-    dislike_movies = as.numeric(!is.na(egomovies_) & !is.na(altermovies_) & egomovies_ == 3 & altermovies_ %in% 3:4),
-    dislike_books = as.numeric(!is.na(egobooks_) & !is.na(alterbooks_) & egobooks_ == 3 & alterbooks_ %in% 3:4),
-    dislike_sports = as.numeric(!is.na(egosports_) & !is.na(altersports_) & egosports_ == 3 & altersports_ %in% 3:4),
-    dislike_games = as.numeric(!is.na(egogames_) & !is.na(altergames_) & egogames_ == 3 & altergames_ %in% 3:4),
-    dislike_outdoor = as.numeric(!is.na(egooutdoor_) & !is.na(alteroutdoor_) & egooutdoor_ == 3 & alteroutdoor_ %in% 3:4),
-    shared_dislikes = dislike_music + dislike_movies + dislike_books + dislike_sports + dislike_games + dislike_outdoor,
-
-    # Known cultural mismatch: strong divergence, one side "Very interested" (1)
-    # and the other "Not at all" (3), in either direction. Definite positions only,
-    # so alter "Not Sure" (4) and "Don't Know" (5) are excluded by construction.
-    mismatch_music = as.numeric((egomusic_ == 1 & altermusic_ == 3) | (egomusic_ == 3 & altermusic_ == 1)),
-    mismatch_movies = as.numeric((egomovies_ == 1 & altermovies_ == 3) | (egomovies_ == 3 & altermovies_ == 1)),
-    mismatch_books = as.numeric((egobooks_ == 1 & alterbooks_ == 3) | (egobooks_ == 3 & alterbooks_ == 1)),
-    mismatch_sports = as.numeric((egosports_ == 1 & altersports_ == 3) | (egosports_ == 3 & altersports_ == 1)),
-    mismatch_games = as.numeric((egogames_ == 1 & altergames_ == 3) | (egogames_ == 3 & altergames_ == 1)),
-    mismatch_outdoor = as.numeric((egooutdoor_ == 1 & alteroutdoor_ == 3) | (egooutdoor_ == 3 & alteroutdoor_ == 1)),
-    num_mismatch = rowSums(cbind(mismatch_music, mismatch_movies, mismatch_books, mismatch_sports, mismatch_games, mismatch_outdoor), na.rm = TRUE)
-  )
+# The decomposition columns (shared_pos_likes_exact, shared_high_likes, shared_dislikes,
+# num_mismatch) were already computed on df_period by add_cultural_decomposition()
+# in Section 1; the models below reuse them directly.
 
 mod_decomp1 <- glmer(
   as.formula(paste("persisted ~ shared_pos_likes_exact + shared_dislikes + open_match_count + num_unknown +", ctrl_vars_full, "+ (1 | egoid)")),
-  data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
+  data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
 mod_decomp2 <- glmer(
   as.formula(paste("persisted ~ shared_high_likes + shared_dislikes + open_match_count + num_unknown +", ctrl_vars_full, "+ (1 | egoid)")),
-  data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
+  data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
 # Model 4: opacity + known mismatch only (no matching terms), so the two
@@ -1399,7 +1348,7 @@ mod_decomp2 <- glmer(
 # known disagreement and Don't-Know ignorance are separate predictors of decay.
 mod_decomp3 <- glmer(
   as.formula(paste("persisted ~ num_unknown + num_mismatch +", ctrl_vars_full, "+ (1 | egoid)")),
-  data = df_decomposed, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
+  data = df_period, family = binomial(link = "logit"), control = glmer_ctrl, nAGQ = 0
 )
 
 s_agg <- summary(mod_opac_base)$coefficients

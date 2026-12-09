@@ -17,50 +17,24 @@ suppressPackageStartupMessages({
 })
 
 proj <- here::here()
-raw        <- readRDS(file.path(proj, "data", "processed", "adjacent_waves.rds")) %>%
-  mutate(egoid = as.character(egoid), alterid = as.character(alterid))
+raw        <- readRDS(file.path(proj, "data", "processed", "adjacent_waves.rds"))
 ego_race   <- readRDS(file.path(proj, "data", "processed", "ego_race.rds")) %>%
   mutate(sender = as.character(sender))
 alter_race <- readRDS(file.path(proj, "data", "processed", "alter_race.rds")) %>%
   mutate(receiver = as.character(receiver))
 
-# Same analytic-sample prep as Code/generate_deliverables.R (lines 30-54),
-# plus the uncertainty count (alter "Not sure" == 4 across the six closed-form
-# domains). "Don't know" == 5 is opacity (num_unknown, already in the data).
-df_period <- raw %>%
-  filter(kin == 0, campustie == 1, !is.na(alterid)) %>%
-  left_join(ego_race,   by = c("egoid"   = "sender")) %>%
-  left_join(alter_race, by = c("alterid" = "receiver")) %>%
+# Shared analytic-sample construction (single definition; also used by
+# Code/generate_deliverables.R). Adds the uncertainty count on top: alter
+# "Not sure" == 4 across the six closed-form domains. "Don't know" == 5 is
+# opacity (num_unknown, already in the data).
+source(file.path(proj, "Code", "analytic_sample.R"))
+df_period <- prep_analytic_sample(raw, ego_race, alter_race) %>%
   mutate(
-    period              = factor(period),
-    persisted           = as.numeric(tie_persist > 0),
-    female_factor       = factor(female, levels = c(0, 1), labels = c("Men", "Women")),
-    alterfemale_factor  = factor(alterfemale, levels = c(0, 1), labels = c("Men", "Women")),
-    close_factor        = factor(ifelse(close == 4, 3, close),
-                                 levels = c(3, 2, 1),
-                                 labels = c("Not Close", "Somewhat Close", "Close")),
-    same_dorm           = as.numeric(reltype == 3 | reltype == 4),
-    is_friend           = as.numeric(reltype == 6),
-    race_homophily      = case_when(
-      is.na(ego_race) | is.na(alter_race) ~ "Unknown",
-      ego_race == alter_race             ~ "Homophilous",
-      TRUE                               ~ "Heterophilous"),
-    race_homophily      = factor(race_homophily,
-                                 levels = c("Heterophilous", "Homophilous", "Unknown")),
-    freq_daily          = if_else(is.na(freq_factor), NA_real_,
-                                  if_else(freq_factor == "Daily", 1, 0)),
-    duration_c          = scale(duration_)[, 1],
-    duration_sq_c       = scale(duration_^2)[, 1],
-    common_alters_std   = if_else(
-      wave == 6 | is.na(common_alters), 0,
-      (common_alters - mean(common_alters[wave != 6], na.rm = TRUE)) /
-        sd(common_alters[wave != 6], na.rm = TRUE)),
-    uncert              = rowSums(
+    uncert = rowSums(
       across(c(altermusic_, altermovies_, alterbooks_,
                altersports_, altergames_, alteroutdoor_)) == 4,
       na.rm = TRUE)
-  ) %>%
-  filter(!is.na(same_dorm), !is.na(freq_daily))
+  )
 
 ctrl_vars <- paste(
   "same_dorm + is_friend + race_homophily + freq_daily + female_factor +",
